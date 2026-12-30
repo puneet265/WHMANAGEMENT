@@ -3521,5 +3521,107 @@ aside a, aside button,
 })();
 
 </script>
+<script id="rtGrnMobileCamFixV84">
+
+;(function () {
+  if (window.__rtGrnMobileCamFixV84) return;
+  window.__rtGrnMobileCamFixV84 = true;
+
+  var activeStream = null;
+  var rafId = null;
+
+  function stopGrnCamera() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (activeStream) {
+      try {
+        activeStream.getTracks().forEach(function (t) { t.stop(); });
+      } catch (e) {}
+      activeStream = null;
+    }
+  }
+
+  async function openGrnCamera(videoEl, onDetected) {
+    stopGrnCamera();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Camera API available nahi hai (HTTPS check karein).");
+    }
+    var constraintsList = [
+      { video: { facingMode: { ideal: "environment" } }, audio: false },
+      { video: true, audio: false }
+    ];
+    var stream = null;
+    for (var i = 0; i < constraintsList.length; i++) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraintsList[i]);
+        if (stream) break;
+      } catch (e) {}
+    }
+    if (!stream) throw new Error("Camera permission denied ya device busy hai.");
+
+    activeStream = stream;
+    videoEl.setAttribute("playsinline", "true");
+    videoEl.muted = true;
+    videoEl.srcObject = stream;
+    videoEl.style.display = "block";
+    await videoEl.play();
+
+    if ("BarcodeDetector" in window) {
+      var detector = new BarcodeDetector({
+        formats: ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "qr_code"]
+      });
+      var tick = async function () {
+        if (!activeStream || videoEl.readyState < 2) {
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+        try {
+          var codes = await detector.detect(videoEl);
+          if (codes && codes.length && codes[0].rawValue) {
+            onDetected(String(codes[0].rawValue).trim());
+            stopGrnCamera();
+            return;
+          }
+        } catch (e) {}
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  document.addEventListener("click", async function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var btn = t.closest("#btnGrnScanEan, #btnMobileScanEan, #btnToggleCameraScan, [data-action='grn-scan'], [data-grn-scan]");
+    if (!btn) return;
+
+    var videoEl =
+      document.getElementById("grnCameraVideo") ||
+      document.getElementById("retNativeVideo") ||
+      document.querySelector("video");
+    var targetInput =
+      document.getElementById("grnEanInput") ||
+      document.getElementById("retManualEanInput");
+
+    if (!videoEl) return;
+    try {
+      await openGrnCamera(videoEl, function (code) {
+        if (targetInput) {
+          targetInput.value = code;
+          targetInput.dispatchEvent(new Event("input", { bubbles: true }));
+          targetInput.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      });
+    } catch (err) {
+      alert(err && err.message ? err.message : "Camera open nahi ho saka.");
+    }
+  }, true);
+
+  window.addEventListener("pagehide", stopGrnCamera);
+})();
+
+</script>
 </body>
 </html>
