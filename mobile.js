@@ -749,3 +749,309 @@
   window.addEventListener("pagehide", stopGrnCamera);
 })();
 
+
+
+;(function () {
+  if (window.__rtGrnCamModalV87) return;
+  window.__rtGrnCamModalV87 = true;
+
+  var stream = null;
+  var rafId = null;
+  var zxingReader = null;
+  var activeTargetInput = null;
+  var scanning = false;
+
+  function findEanInput() {
+    var candidates = [
+      "grnEanInput", "eanInput", "scanEanInput", "retManualEanInput",
+      "txtEan", "inputEan", "mobEanInput"
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      var el = document.getElementById(candidates[i]);
+      if (el) return el;
+    }
+    var inputs = document.querySelectorAll("input");
+    for (var j = 0; j < inputs.length; j++) {
+      var ph = (inputs[j].getAttribute("placeholder") || "").toLowerCase();
+      if (ph.indexOf("ean") !== -1) return inputs[j];
+    }
+    return null;
+  }
+
+  function stopCamera() {
+    scanning = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (zxingReader && typeof zxingReader.reset === "function") {
+      try { zxingReader.reset(); } catch (e) {}
+    }
+    if (stream) {
+      try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      stream = null;
+    }
+    var v = document.getElementById("rtGrnCamVideo");
+    if (v) {
+      try { v.pause(); } catch (e) {}
+      v.srcObject = null;
+    }
+    var m = document.getElementById("rtGrnCamModal");
+    if (m) m.classList.remove("is-open");
+  }
+
+  function ensureModal() {
+    var m = document.getElementById("rtGrnCamModal");
+    if (m) return m;
+    m = document.createElement("div");
+    m.id = "rtGrnCamModal";
+    m.innerHTML =
+      '<div id="rtGrnCamCard">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+          '<strong style="font-size:14px;">GRN Barcode / EAN Scanner</strong>' +
+          '<button id="rtGrnCamClose" type="button" style="padding:5px 11px;border-radius:7px;border:1px solid #ef4444;background:#7f1d1d;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Close</button>' +
+        '</div>' +
+        '<div id="rtGrnCamViewportWrap">' +
+          '<video id="rtGrnCamVideo" playsinline autoplay muted></video>' +
+          '<div id="rtGrnCamReticle"></div>' +
+        '</div>' +
+        '<div id="rtGrnCamStatus" style="font-size:12px;color:#93c5fd;">Camera start ho raha hai...</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<button id="rtGrnCamSwitch" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-size:12px;cursor:pointer;">Switch Camera</button>' +
+          '<label style="padding:7px 12px;border-radius:8px;border:1px solid #2563eb;background:#1d4ed8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Photo Capture<input id="rtGrnCamFile" type="file" accept="image/*" capture="environment" style="display:none;" /></label>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(m);
+    return m;
+  }
+
+  var facingMode = "environment";
+
+  function applyCode(code) {
+    var clean = String(code || "").trim();
+    if (!clean) return;
+    var inp = activeTargetInput || findEanInput();
+    if (inp) {
+      inp.value = clean;
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+      inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, bubbles: true }));
+    }
+    stopCamera();
+  }
+
+  async function startLiveCamera(preferredFacing) {
+    facingMode = preferredFacing || facingMode || "environment";
+    var modal = ensureModal();
+    modal.classList.add("is-open");
+    var statusEl = document.getElementById("rtGrnCamStatus");
+    var video = document.getElementById("rtGrnCamVideo");
+
+    if (stream) {
+      try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      stream = null;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (statusEl) statusEl.textContent = "HTTPS/Camera API nahi mili. Neeche Photo Capture use karein.";
+      return;
+    }
+
+    var attempts = [
+      { video: { facingMode: { exact: facingMode } }, audio: false },
+      { video: { facingMode: { ideal: facingMode } }, audio: false },
+      { video: true, audio: false }
+    ];
+    var got = null;
+    for (var i = 0; i < attempts.length; i++) {
+      try {
+        got = await navigator.mediaDevices.getUserMedia(attempts[i]);
+        if (got) break;
+      } catch (e) {}
+    }
+
+    if (!got) {
+      if (statusEl) statusEl.textContent = "Camera permission allow karein ya Photo Capture tap karein.";
+      return;
+    }
+
+    stream = got;
+    video.srcObject = stream;
+    try { await video.play(); } catch (e) {}
+    if (statusEl) statusEl.textContent = "Barcode ko green box ke andar rakhein...";
+
+    scanning = true;
+    var detector = null;
+    if ("BarcodeDetector" in window) {
+      try {
+        detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "qr_code"] });
+      } catch (e) { detector = null; }
+    }
+
+    var loop = async function () {
+      if (!scanning || !video || video.readyState < 2) {
+        if (scanning) rafId = requestAnimationFrame(loop);
+        return;
+      }
+      if (detector) {
+        try {
+          var res = await detector.detect(video);
+          if (res && res.length && res[0].rawValue) {
+            applyCode(res[0].rawValue);
+            return;
+          }
+        } catch (e) {}
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function isGrnScanTrigger(el) {
+    if (!el || !el.closest) return false;
+    var btn = el.closest("button, a, [role='button']");
+    if (!btn) return false;
+    if (btn.id && /scan|cam|barcode|ean/i.test(btn.id)) return true;
+    var txt = (btn.textContent || "").trim().toLowerCase();
+    // Match "Scan EAN" / "Mobile Scanner" / "Camera" buttons, NOT "Scan +1" manual add
+    if (txt === "scan +1" || txt === "submit" || txt === "clear" || txt === "logout") return false;
+    return /\b(scan\s*ean|mobile\s*scanner|camera\s*scan|open\s*camera|barcode)\b/i.test(txt);
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    if (t.closest("#rtGrnCamClose")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      stopCamera();
+      return;
+    }
+    if (t.closest("#rtGrnCamSwitch")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      startLiveCamera(facingMode === "environment" ? "user" : "environment");
+      return;
+    }
+    if (isGrnScanTrigger(t)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      activeTargetInput = findEanInput();
+      startLiveCamera("environment");
+    }
+  }, true);
+
+  document.addEventListener("change", async function (e) {
+    var inp = e.target;
+    if (!inp || inp.id !== "rtGrnCamFile" || !inp.files || !inp.files[0]) return;
+    var file = inp.files[0];
+    var statusEl = document.getElementById("rtGrnCamStatus");
+    if ("BarcodeDetector" in window) {
+      try {
+        var bmp = await createImageBitmap(file);
+        var det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "qr_code"] });
+        var codes = await det.detect(bmp);
+        if (codes && codes.length && codes[0].rawValue) {
+          applyCode(codes[0].rawValue);
+          return;
+        }
+      } catch (err) {}
+    }
+    if (statusEl) statusEl.textContent = "Barcode read nahi ho saka — dobara photo lein ya manual EAN dalein.";
+  }, true);
+
+  window.addEventListener("pagehide", stopCamera);
+})();
+
+
+
+;(function () {
+  if (window.__rtNetBrowserCompatV88) return;
+  window.__rtNetBrowserCompatV88 = true;
+
+  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+  var effType = (conn && conn.effectiveType) ? String(conn.effectiveType) : "";
+  var saveData = !!(conn && conn.saveData);
+  var isSlowNet = saveData || effType === "slow-2g" || effType === "2g" || effType === "3g";
+
+  window.__rtNetProfile = {
+    effectiveType: effType || "unknown",
+    saveData: saveData,
+    isSlowNet: isSlowNet
+  };
+
+  if (isSlowNet && document.documentElement) {
+    document.documentElement.setAttribute("data-rt-slow-net", "1");
+  }
+
+  // Safe storage wrapper (handles private/incognito or quota errors across browsers)
+  window.__rtSafeStorage = {
+    get: function (k) {
+      try { return localStorage.getItem(k); } catch (e) {}
+      try { return sessionStorage.getItem(k); } catch (e2) {}
+      return null;
+    },
+    set: function (k, v) {
+      try { localStorage.setItem(k, v); return true; } catch (e) {}
+      try { sessionStorage.setItem(k, v); return true; } catch (e2) {}
+      return false;
+    }
+  };
+
+  // Safe fetch with timeout & retry for 3G/4G/5G flakiness
+  window.__rtSafeFetch = function (url, opts) {
+    opts = opts || {};
+    var timeoutMs = opts.timeoutMs || (isSlowNet ? 18000 : 10000);
+    var retries = typeof opts.retries === "number" ? opts.retries : (isSlowNet ? 2 : 1);
+
+    function attempt(n) {
+      if (typeof fetch !== "function") {
+        return Promise.reject(new Error("Fetch not supported"));
+      }
+      var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      var timer = setTimeout(function () {
+        if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+      }, timeoutMs);
+
+      var fetchOpts = Object.assign({}, opts);
+      if (ctrl && !fetchOpts.signal) fetchOpts.signal = ctrl.signal;
+
+      return fetch(url, fetchOpts)
+        .then(function (res) {
+          clearTimeout(timer);
+          return res;
+        })
+        .catch(function (err) {
+          clearTimeout(timer);
+          if (n > 0) {
+            return new Promise(function (r) { setTimeout(r, 600); }).then(function () {
+              return attempt(n - 1);
+            });
+          }
+          throw err;
+        });
+    }
+    return attempt(retries);
+  };
+
+  // Throttle heavy resize/scroll work on mobile & 3G/4G devices
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      try { window.dispatchEvent(new Event("rt:settled-resize")); } catch (e) {}
+    }, isSlowNet ? 260 : 140);
+  }, { passive: true });
+
+  // Pause non-essential background work when tab is hidden (saves battery & data)
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      try {
+        document.querySelectorAll("video").forEach(function (v) {
+          if (v.id !== "rtGrnCamVideo" && !v.paused) {
+            try { v.pause(); } catch (e) {}
+          }
+        });
+      } catch (e) {}
+    }
+  });
+})();
+

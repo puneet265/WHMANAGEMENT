@@ -3323,5 +3323,123 @@ aside a, aside button,
 })();
 
 </script>
+<style id="rtNetBrowserCompatCss">
+
+/* v88 Cross-Browser & Slow Network (3G/4G/5G) Compatibility */
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+img, svg, video, canvas {
+  max-width: 100%;
+  height: auto;
+}
+button, input, select, textarea {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  touch-action: manipulation;
+}
+
+</style>
+<script id="rtNetBrowserCompatV88">
+
+;(function () {
+  if (window.__rtNetBrowserCompatV88) return;
+  window.__rtNetBrowserCompatV88 = true;
+
+  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+  var effType = (conn && conn.effectiveType) ? String(conn.effectiveType) : "";
+  var saveData = !!(conn && conn.saveData);
+  var isSlowNet = saveData || effType === "slow-2g" || effType === "2g" || effType === "3g";
+
+  window.__rtNetProfile = {
+    effectiveType: effType || "unknown",
+    saveData: saveData,
+    isSlowNet: isSlowNet
+  };
+
+  if (isSlowNet && document.documentElement) {
+    document.documentElement.setAttribute("data-rt-slow-net", "1");
+  }
+
+  // Safe storage wrapper (handles private/incognito or quota errors across browsers)
+  window.__rtSafeStorage = {
+    get: function (k) {
+      try { return localStorage.getItem(k); } catch (e) {}
+      try { return sessionStorage.getItem(k); } catch (e2) {}
+      return null;
+    },
+    set: function (k, v) {
+      try { localStorage.setItem(k, v); return true; } catch (e) {}
+      try { sessionStorage.setItem(k, v); return true; } catch (e2) {}
+      return false;
+    }
+  };
+
+  // Safe fetch with timeout & retry for 3G/4G/5G flakiness
+  window.__rtSafeFetch = function (url, opts) {
+    opts = opts || {};
+    var timeoutMs = opts.timeoutMs || (isSlowNet ? 18000 : 10000);
+    var retries = typeof opts.retries === "number" ? opts.retries : (isSlowNet ? 2 : 1);
+
+    function attempt(n) {
+      if (typeof fetch !== "function") {
+        return Promise.reject(new Error("Fetch not supported"));
+      }
+      var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      var timer = setTimeout(function () {
+        if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+      }, timeoutMs);
+
+      var fetchOpts = Object.assign({}, opts);
+      if (ctrl && !fetchOpts.signal) fetchOpts.signal = ctrl.signal;
+
+      return fetch(url, fetchOpts)
+        .then(function (res) {
+          clearTimeout(timer);
+          return res;
+        })
+        .catch(function (err) {
+          clearTimeout(timer);
+          if (n > 0) {
+            return new Promise(function (r) { setTimeout(r, 600); }).then(function () {
+              return attempt(n - 1);
+            });
+          }
+          throw err;
+        });
+    }
+    return attempt(retries);
+  };
+
+  // Throttle heavy resize/scroll work on mobile & 3G/4G devices
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      try { window.dispatchEvent(new Event("rt:settled-resize")); } catch (e) {}
+    }, isSlowNet ? 260 : 140);
+  }, { passive: true });
+
+  // Pause non-essential background work when tab is hidden (saves battery & data)
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      try {
+        document.querySelectorAll("video").forEach(function (v) {
+          if (v.id !== "rtGrnCamVideo" && !v.paused) {
+            try { v.pause(); } catch (e) {}
+          }
+        });
+      } catch (e) {}
+    }
+  });
+})();
+
+</script>
 </body>
 </html>
