@@ -4947,5 +4947,163 @@ aside a, aside button,
 })();
 
 </script>
+<script id="rtAdminAppPasswordV85">
+
+;(function () {
+  if (window.__rtAdminAppPasswordV85) return;
+  window.__rtAdminAppPasswordV85 = true;
+
+  var USERS_KEY = "rt_c9_mobile_users_v1";
+  var DEFAULT_USERS = [
+    { id: "U1", name: "Puneet", role: "Operator", appPassword: "101", active: true },
+    { id: "U2", name: "User 2", role: "Operator", appPassword: "102", active: true },
+    { id: "U3", name: "User 3", role: "Operator", appPassword: "103", active: true }
+  ];
+
+  function loadUsers() {
+    try {
+      var raw = localStorage.getItem(USERS_KEY);
+      var arr = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(arr) && arr.length) return arr;
+    } catch (e) {}
+    return DEFAULT_USERS.slice();
+  }
+
+  function saveUsers(users) {
+    try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch (e) {}
+  }
+
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function findUserWiseHost() {
+    var nodes = document.querySelectorAll("button, [role='tab'], h1, h2, h3, h4, section, .panel, .card");
+    for (var i = 0; i < nodes.length; i++) {
+      var txt = (nodes[i].textContent || "").trim();
+      if (/user\s*wise/i.test(txt) && nodes[i].tagName !== "BODY" && nodes[i].tagName !== "HTML") {
+        if (nodes[i].tagName === "BUTTON" || nodes[i].getAttribute("role") === "tab") {
+          return nodes[i].parentElement || nodes[i];
+        }
+        return nodes[i];
+      }
+    }
+    return null;
+  }
+
+  function renderModalRows() {
+    var tbody = document.getElementById("rtAppPassTbody");
+    if (!tbody) return;
+    var users = loadUsers();
+    tbody.innerHTML = users.map(function (u, i) {
+      return '<tr>' +
+        '<td>' + (i + 1) + '</td>' +
+        '<td><input data-ap-name="' + i + '" value="' + esc(u.name || "") + '" style="width:100%;padding:6px;border-radius:6px;border:1px solid #334155;background:#060d18;color:#f8fafc;" /></td>' +
+        '<td><input data-ap-role="' + i + '" value="' + esc(u.role || "Operator") + '" style="width:100%;padding:6px;border-radius:6px;border:1px solid #334155;background:#060d18;color:#f8fafc;" /></td>' +
+        '<td><input data-ap-pass="' + i + '" value="' + esc(u.appPassword || "") + '" style="width:100%;padding:6px;border-radius:6px;border:1px solid #334155;background:#060d18;color:#f8fafc;" /></td>' +
+        '<td><input type="checkbox" data-ap-active="' + i + '"' + (u.active !== false ? " checked" : "") + ' /></td>' +
+        '<td><button type="button" data-ap-del="' + i + '" style="padding:5px 9px;border-radius:6px;border:1px solid #ef4444;background:#991b1b;color:#fff;cursor:pointer;">Del</button></td>' +
+      '</tr>';
+    }).join("");
+  }
+
+  function openAppPasswordModal() {
+    var modal = document.getElementById("rtAdminAppPassModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "rtAdminAppPassModal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:2147483645;background:rgba(2,6,14,0.82);display:flex;align-items:center;justify-content:center;padding:16px;";
+      modal.innerHTML =
+        '<div style="width:100%;max-width:680px;background:#0b1322;border:1px solid #264066;border-radius:12px;padding:18px;color:#f8fafc;display:flex;flex-direction:column;gap:12px;max-height:88vh;overflow:auto;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+            '<strong style="font-size:15px;">User Wise — App Password Setup</strong>' +
+            '<button id="rtBtnCloseAppPassModal" type="button" style="padding:5px 10px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#fff;cursor:pointer;">Close</button>' +
+          '</div>' +
+          '<div style="overflow:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr><th>#</th><th>User Name</th><th>Role</th><th>App Password</th><th>Active</th><th>Action</th></tr></thead><tbody id="rtAppPassTbody"></tbody></table></div>' +
+          '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+            '<button id="rtBtnAddAppPassUser" type="button" style="padding:7px 12px;border-radius:7px;border:1px solid #3b82f6;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer;">+ Add User</button>' +
+            '<button id="rtBtnSaveAppPassUsers" type="button" style="padding:7px 16px;border-radius:7px;border:1px solid #16a34a;background:#15803d;color:#fff;font-weight:700;cursor:pointer;">Save App Passwords</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(modal);
+    }
+    renderModalRows();
+    modal.style.display = "flex";
+  }
+
+  function injectButtonInUserWise() {
+    if (document.getElementById("rtBtnAppPassword")) return;
+    var host = findUserWiseHost();
+    if (!host) return;
+    var btn = document.createElement("button");
+    btn.id = "rtBtnAppPassword";
+    btn.type = "button";
+    btn.className = "c9-btn";
+    btn.textContent = "app password";
+    btn.style.cssText = "padding:7px 13px;border-radius:8px;border:1px solid #38bdf8;background:#0f2942;color:#e0f2fe;font-size:12px;font-weight:700;cursor:pointer;";
+    host.appendChild(btn);
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest("#rtBtnAppPassword")) {
+      e.preventDefault();
+      openAppPasswordModal();
+      return;
+    }
+    if (t.closest("#rtBtnCloseAppPassModal")) {
+      var m = document.getElementById("rtAdminAppPassModal");
+      if (m) m.style.display = "none";
+      return;
+    }
+    if (t.closest("#rtBtnAddAppPassUser")) {
+      var users = loadUsers();
+      users.push({ id: "U" + (users.length + 1), name: "User " + (users.length + 1), role: "Operator", appPassword: "", active: true });
+      saveUsers(users);
+      renderModalRows();
+      return;
+    }
+    var del = t.closest("button[data-ap-del]");
+    if (del) {
+      var idx = Number(del.getAttribute("data-ap-del"));
+      var users2 = loadUsers();
+      if (!isNaN(idx) && users2[idx]) {
+        users2.splice(idx, 1);
+        saveUsers(users2);
+        renderModalRows();
+      }
+      return;
+    }
+    if (t.closest("#rtBtnSaveAppPassUsers")) {
+      var rows = document.querySelectorAll("#rtAppPassTbody tr");
+      var next = [];
+      rows.forEach(function (tr, i) {
+        var name = (tr.querySelector('[data-ap-name="' + i + '"]') || {}).value || "";
+        var role = (tr.querySelector('[data-ap-role="' + i + '"]') || {}).value || "Operator";
+        var pass = (tr.querySelector('[data-ap-pass="' + i + '"]') || {}).value || "";
+        var active = !!(tr.querySelector('[data-ap-active="' + i + '"]') || {}).checked;
+        if (name.trim()) next.push({ id: "U" + (i + 1), name: name.trim(), role: role.trim(), appPassword: pass.trim(), active: active });
+      });
+      saveUsers(next);
+      var m2 = document.getElementById("rtAdminAppPassModal");
+      if (m2) m2.style.display = "none";
+      alert("App passwords save ho gaye.");
+    }
+  }, true);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(injectButtonInUserWise, 120); });
+  } else {
+    setTimeout(injectButtonInUserWise, 120);
+  }
+  setTimeout(injectButtonInUserWise, 600);
+})();
+
+</script>
 </body>
 </html>

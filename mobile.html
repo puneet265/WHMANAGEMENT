@@ -3623,5 +3623,349 @@ aside a, aside button,
 })();
 
 </script>
+<style id="rtMobileUserwiseCss">
+
+/* v85 Mobile Layout, Return Goods Next to Dispatch, Remove Dashboard Button */
+@media (max-width: 900px) {
+  .mob-topbar, header, .topbar, .app-header, .c9-header, .mobile-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+    overflow: visible !important;
+  }
+  /* Hide Dashboard button on mobile version */
+  a[href*="index.html"],
+  button[id*="Dashboard" i],
+  button[data-nav*="dashboard" i],
+  .btn-dashboard,
+  #btnDashboard,
+  #rtBtnDashboard {
+    display: none !important;
+  }
+  /* Move Return Goods button right next to Goods GRN & Dispatch */
+  #rtBtnReturnGoods,
+  [data-open-return],
+  [data-action="return-goods"] {
+    order: 3 !important;
+    width: auto !important;
+    min-width: 96px !important;
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+  }
+  .rt-mob-mode-bar {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+    align-items: stretch !important;
+  }
+  .rt-mob-mode-bar > * {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  .mob-table-wrap, .table-wrap, .c9-table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+}
+
+/* User-wise Mobile App Password Gate */
+#rtUserAppGate {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483640 !important;
+  background: radial-gradient(circle at top, #0f1f38 0%, #050a12 75%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+  box-sizing: border-box !important;
+}
+#rtUserAppGate.is-unlocked {
+  display: none !important;
+}
+#rtUserAppGateCard {
+  width: 100%;
+  max-width: 380px;
+  background: #0b1322;
+  border: 1px solid #264066;
+  border-radius: 14px;
+  padding: 22px 20px;
+  color: #f8fafc;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  box-sizing: border-box;
+}
+
+</style>
+<script id="rtMobileUserwiseV85">
+
+;(function () {
+  if (window.__rtMobileUserwiseV85) return;
+  window.__rtMobileUserwiseV85 = true;
+
+  var USERS_KEY = "rt_c9_mobile_users_v1";
+  var ACTIVE_USER_KEY = "rt_c9_mobile_active_user_v1";
+
+  var DEFAULT_USERS = [
+    { id: "U1", name: "Puneet", role: "Operator", appPassword: "101", active: true },
+    { id: "U2", name: "User 2", role: "Operator", appPassword: "102", active: true },
+    { id: "U3", name: "User 3", role: "Operator", appPassword: "103", active: true }
+  ];
+
+  function loadUsers() {
+    try {
+      var raw = localStorage.getItem(USERS_KEY);
+      var arr = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(arr) && arr.length) return arr;
+    } catch (e) {}
+    try { localStorage.setItem(USERS_KEY, JSON.stringify(DEFAULT_USERS)); } catch (e) {}
+    return DEFAULT_USERS.slice();
+  }
+
+  function saveUsers(users) {
+    try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch (e) {}
+  }
+
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function layoutMobileNav() {
+    if (window.innerWidth > 900) return;
+
+    // 1. Hide Dashboard button on mobile
+    document.querySelectorAll("a, button").forEach(function (el) {
+      var txt = (el.textContent || "").trim().toLowerCase();
+      var href = (el.getAttribute("href") || "").toLowerCase();
+      if (txt === "dashboard" || href.indexOf("index.html") !== -1) {
+        if (!el.closest("#rtUserAppGate") && !el.closest("#rtAdminAppPassModal")) {
+          el.style.setProperty("display", "none", "important");
+        }
+      }
+    });
+
+    // 2. Group 1. Goods GRN, 2. Dispatch, and Return Goods together
+    var retBtn = document.getElementById("rtBtnReturnGoods") || document.querySelector("[data-open-return], [data-action='return-goods']");
+    var grnBtn = Array.from(document.querySelectorAll("button, a")).find(function (el) {
+      return /goods\s*grn/i.test((el.textContent || "").trim());
+    });
+    var dispBtn = Array.from(document.querySelectorAll("button, a")).find(function (el) {
+      return /dispatch/i.test((el.textContent || "").trim()) && !/return/i.test((el.textContent || "").trim());
+    });
+
+    var bar = document.getElementById("rtMobModeBar");
+    if (!bar && (grnBtn || dispBtn || retBtn)) {
+      var anchor = (grnBtn && grnBtn.parentElement) || (dispBtn && dispBtn.parentElement) || (retBtn && retBtn.parentElement);
+      if (anchor) {
+        bar = document.createElement("div");
+        bar.id = "rtMobModeBar";
+        bar.className = "rt-mob-mode-bar";
+        anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+      }
+    }
+    if (bar) {
+      [grnBtn, dispBtn, retBtn].forEach(function (btn) {
+        if (btn && btn.parentElement !== bar) {
+          btn.style.setProperty("display", "", "important");
+          bar.appendChild(btn);
+        }
+      });
+    }
+  }
+
+  function buildMobileUserGate() {
+    if (document.getElementById("rtUserAppGate")) return;
+    var users = loadUsers().filter(function (u) { return u.active !== false; });
+    var activeSaved = "";
+
+    var opts = users.map(function (u) {
+      var sel = u.name === activeSaved ? " selected" : "";
+      return '<option value="' + esc(u.name) + '"' + sel + '>' + esc(u.name + (u.role ? " (" + u.role + ")" : "")) + '</option>';
+    }).join("");
+
+    var gate = document.createElement("div");
+    gate.id = "rtUserAppGate";
+    gate.innerHTML =
+      '<div id="rtUserAppGateCard">' +
+        '<div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#60a5fa;font-weight:700;margin-bottom:4px;">C9 Warehouse Mobile</div>' +
+        '<h2 style="margin:0 0 6px;font-size:18px;color:#f8fafc;">User Login</h2>' +
+        '<p style="margin:0 0 14px;font-size:12px;color:#94a3b8;">Apna user aur App Password enter karein.</p>' +
+        '<form id="rtUserAppGateForm" style="display:flex;flex-direction:column;gap:10px;">' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;">User' +
+            '<select id="rtMobUserSelect" style="padding:10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;font-size:13px;">' + opts + '</select>' +
+          '</label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;">App Password' +
+            '<input id="rtMobAppPassInput" type="password" autocomplete="current-password" placeholder="Enter App Password" style="padding:10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;font-size:13px;" />' +
+          '</label>' +
+          '<div id="rtMobUserErr" style="min-height:16px;font-size:12px;color:#f87171;"></div>' +
+          '<button type="submit" style="padding:10px 14px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Open Mobile App</button>' +
+        '</form>' +
+      '</div>';
+
+    document.body.appendChild(gate);
+
+    var form = document.getElementById("rtUserAppGateForm");
+    if (form) {
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var uName = (document.getElementById("rtMobUserSelect") || {}).value || "";
+        var pass = String((document.getElementById("rtMobAppPassInput") || {}).value || "").trim();
+        var err = document.getElementById("rtMobUserErr");
+        var list = loadUsers();
+        var hit = list.find(function (u) {
+          return u.active !== false && u.name === uName && String(u.appPassword || "").trim() === pass;
+        });
+        if (!hit) {
+          if (err) err.textContent = "Galat user ya App Password.";
+          return;
+        }
+        try {
+          sessionStorage.setItem(ACTIVE_USER_KEY, hit.name);
+          localStorage.setItem(ACTIVE_USER_KEY, hit.name);
+        } catch (e2) {}
+        window.__rtActiveMobileUser = hit.name;
+        gate.classList.add("is-unlocked");
+        gate.style.setProperty("display", "none", "important");
+      });
+    }
+  }
+
+  function init() {
+    layoutMobileNav();
+    buildMobileUserGate();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 80); });
+  } else {
+    setTimeout(init, 80);
+  }
+  setTimeout(layoutMobileNav, 400);
+  window.addEventListener("resize", layoutMobileNav);
+})();
+
+</script>
+<style id="rtMobileLogoutCss">
+
+/* v86 Mobile Logout Button & Strict Lock Behavior */
+#rtBtnMobileLogout {
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid #ef4444;
+  background: #7f1d1d;
+  color: #fef2f2;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#rtBtnMobileLogout:hover {
+  background: #991b1b;
+}
+
+</style>
+<script id="rtMobileLogoutV86">
+
+;(function () {
+  if (window.__rtMobileLogoutV86) return;
+  window.__rtMobileLogoutV86 = true;
+
+  var ACTIVE_USER_KEY = "rt_c9_mobile_active_user_v1";
+
+  function stopCameras() {
+    try {
+      document.querySelectorAll("video").forEach(function (v) {
+        var s = v.srcObject;
+        if (s && s.getTracks) {
+          s.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+        }
+        v.srcObject = null;
+      });
+    } catch (e) {}
+  }
+
+  function showGateForLogin() {
+    stopCameras();
+    try {
+      sessionStorage.removeItem(ACTIVE_USER_KEY);
+      localStorage.removeItem(ACTIVE_USER_KEY);
+    } catch (e) {}
+    window.__rtActiveMobileUser = "";
+
+    var gate = document.getElementById("rtUserAppGate");
+    if (!gate && typeof window.__rtBuildMobileUserGate === "function") {
+      window.__rtBuildMobileUserGate();
+      gate = document.getElementById("rtUserAppGate");
+    }
+    if (gate) {
+      gate.classList.remove("is-unlocked");
+      gate.style.setProperty("display", "flex", "important");
+      gate.style.setProperty("pointer-events", "auto", "important");
+      var passInp = document.getElementById("rtMobAppPassInput");
+      var errEl = document.getElementById("rtMobUserErr");
+      if (passInp) {
+        passInp.value = "";
+        setTimeout(function () { try { passInp.focus(); } catch (e) {} }, 60);
+      }
+      if (errEl) errEl.textContent = "";
+    }
+  }
+
+  function ensureLogoutButton() {
+    if (document.getElementById("rtBtnMobileLogout")) return;
+    var bar = document.getElementById("rtMobModeBar");
+    var header = document.querySelector(".mob-topbar, header, .topbar, .app-header, .c9-header, .mobile-header");
+    var host = bar || header || document.body;
+    if (!host) return;
+
+    var btn = document.createElement("button");
+    btn.id = "rtBtnMobileLogout";
+    btn.type = "button";
+    btn.textContent = "Logout";
+    host.appendChild(btn);
+  }
+
+  // Always keep gate locked on initial load until user logs in with password
+  function enforceInitialLock() {
+    var gate = document.getElementById("rtUserAppGate");
+    if (gate && !window.__rtActiveMobileUser) {
+      gate.classList.remove("is-unlocked");
+      gate.style.setProperty("display", "flex", "important");
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest("#rtBtnMobileLogout")) {
+      e.preventDefault();
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+      showGateForLogin();
+    }
+  }, true);
+
+  function init() {
+    ensureLogoutButton();
+    enforceInitialLock();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 100); });
+  } else {
+    setTimeout(init, 100);
+  }
+  setTimeout(init, 500);
+})();
+
+</script>
 </body>
 </html>
