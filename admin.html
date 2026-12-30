@@ -5223,5 +5223,65 @@ button, input, select, textarea {
 })();
 
 </script>
+<style id="rtRemoveStockReportCss">
+
+/* v90 Remove Goods Stock - Material & Shelf/Rack/Zone Report Tables */
+#goodsStockTable,
+#goodsStockPanel,
+#stockReportPanel,
+#shelfStockTable,
+#rackStockTable,
+[data-report="goods-stock"],
+[data-panel="goods-stock"],
+.rt-hide-stock-report {
+  display: none !important;
+}
+
+</style>
+<script id="rtRemoveStockReportV90">
+
+;(function () {
+  if (window.__rtRemoveStockReportV90) return;
+  window.__rtRemoveStockReportV90 = true;
+
+  function removeStockReportTables() {
+    // Target the two-column Goods Stock — Material / Shelf-Rack-Zone report block shown in screenshot
+    var tables = document.querySelectorAll("table");
+    tables.forEach(function (tbl) {
+      var thText = (tbl.textContent || "").replace(/\s+/g, " ");
+      var isGoodsStock = /Goods\s*Stock\s*[—-]\s*Material/i.test(thText) && /\bEAN\b/i.test(thText) && /\bLast\s*Doc\b/i.test(thText);
+      var isShelfCap = /\bShelf\b/i.test(thText) && /\bRack\b/i.test(thText) && /\bZone\b/i.test(thText) && /Used\s*\/\s*Cap/i.test(thText);
+      if (isGoodsStock || isShelfCap) {
+        var box = tbl.closest(".card, .panel, .report-card, .table-wrap, .c9-card, section, div");
+        if (box && box.querySelectorAll("table").length <= 2 && box.offsetHeight < 700) {
+          box.style.setProperty("display", "none", "important");
+        } else {
+          tbl.style.setProperty("display", "none", "important");
+        }
+      }
+    });
+
+    // Also hide "Last Completed: None" badge directly above those tables if orphaned
+    document.querySelectorAll("div, span, p, button").forEach(function (el) {
+      var t = (el.textContent || "").trim();
+      if (/^Last Completed:\s*/i.test(t) && el.children.length === 0) {
+        var next = el.nextElementSibling;
+        if (!next || next.offsetHeight === 0 || getComputedStyle(next).display === "none") {
+          el.style.setProperty("display", "none", "important");
+        }
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(removeStockReportTables, 120); });
+  } else {
+    setTimeout(removeStockReportTables, 120);
+  }
+  setTimeout(removeStockReportTables, 600);
+  setTimeout(removeStockReportTables, 1500);
+})();
+
+</script>
 </body>
 </html>

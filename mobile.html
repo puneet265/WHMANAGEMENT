@@ -4357,5 +4357,1400 @@ button, input, select, textarea {
 })();
 
 </script>
+<style id="rtRemoveStockReportCss">
+
+/* v90 Remove Goods Stock - Material & Shelf/Rack/Zone Report Tables */
+#goodsStockTable,
+#goodsStockPanel,
+#stockReportPanel,
+#shelfStockTable,
+#rackStockTable,
+[data-report="goods-stock"],
+[data-panel="goods-stock"],
+.rt-hide-stock-report {
+  display: none !important;
+}
+
+</style>
+<script id="rtRemoveStockReportV90">
+
+;(function () {
+  if (window.__rtRemoveStockReportV90) return;
+  window.__rtRemoveStockReportV90 = true;
+
+  function removeStockReportTables() {
+    // Target the two-column Goods Stock — Material / Shelf-Rack-Zone report block shown in screenshot
+    var tables = document.querySelectorAll("table");
+    tables.forEach(function (tbl) {
+      var thText = (tbl.textContent || "").replace(/\s+/g, " ");
+      var isGoodsStock = /Goods\s*Stock\s*[—-]\s*Material/i.test(thText) && /\bEAN\b/i.test(thText) && /\bLast\s*Doc\b/i.test(thText);
+      var isShelfCap = /\bShelf\b/i.test(thText) && /\bRack\b/i.test(thText) && /\bZone\b/i.test(thText) && /Used\s*\/\s*Cap/i.test(thText);
+      if (isGoodsStock || isShelfCap) {
+        var box = tbl.closest(".card, .panel, .report-card, .table-wrap, .c9-card, section, div");
+        if (box && box.querySelectorAll("table").length <= 2 && box.offsetHeight < 700) {
+          box.style.setProperty("display", "none", "important");
+        } else {
+          tbl.style.setProperty("display", "none", "important");
+        }
+      }
+    });
+
+    // Also hide "Last Completed: None" badge directly above those tables if orphaned
+    document.querySelectorAll("div, span, p, button").forEach(function (el) {
+      var t = (el.textContent || "").trim();
+      if (/^Last Completed:\s*/i.test(t) && el.children.length === 0) {
+        var next = el.nextElementSibling;
+        if (!next || next.offsetHeight === 0 || getComputedStyle(next).display === "none") {
+          el.style.setProperty("display", "none", "important");
+        }
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(removeStockReportTables, 120); });
+  } else {
+    setTimeout(removeStockReportTables, 120);
+  }
+  setTimeout(removeStockReportTables, 600);
+  setTimeout(removeStockReportTables, 1500);
+})();
+
+</script>
+<style id="rtCenterNavCss">
+
+/* v91 Center Goods GRN, Dispatch, Return Goods & Exclusive View Switching */
+.rt-center-mode-group {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  margin: 0 auto !important;
+  padding: 4px !important;
+  border-radius: 10px !important;
+  background: #0b1322 !important;
+  border: 1px solid #22344f !important;
+  flex-shrink: 0 !important;
+}
+.rt-center-mode-group > button,
+.rt-center-mode-group > a {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+}
+.rt-center-mode-group .is-active-mode,
+.rt-center-mode-group button[aria-pressed="true"] {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #3b82f6 !important;
+}
+@media (min-width: 901px) {
+  .mob-topbar, header, .topbar, .app-header, .c9-header, .mobile-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    flex-wrap: nowrap !important;
+  }
+  .rt-center-mode-group {
+    position: relative !important;
+    left: auto !important;
+    transform: none !important;
+  }
+}
+@media (max-width: 900px) {
+  .rt-center-mode-group {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+</style>
+<script id="rtCenterNavV91">
+
+;(function () {
+  if (window.__rtCenterNavV91) return;
+  window.__rtCenterNavV91 = true;
+
+  var activeMode = "grn"; // "grn" | "dispatch" | "return"
+
+  function findButtons() {
+    var retBtn = document.getElementById("rtBtnReturnGoods") ||
+      document.querySelector("[data-open-return], [data-action='return-goods']");
+    var grnBtn = document.getElementById("tabGrn") ||
+      Array.from(document.querySelectorAll("button, a")).find(function (el) {
+        return !el.closest("#rtCenterModeGroup") && /goods\s*grn/i.test((el.textContent || "").trim());
+      });
+    var dispBtn = document.getElementById("tabDispatch") ||
+      Array.from(document.querySelectorAll("button, a")).find(function (el) {
+        if (el.closest("#rtCenterModeGroup")) return false;
+        var t = (el.textContent || "").trim();
+        return /dispatch/i.test(t) && !/return/i.test(t);
+      });
+    return { grnBtn: grnBtn, dispBtn: dispBtn, retBtn: retBtn };
+  }
+
+  function placeCenterGroup() {
+    var b = findButtons();
+    if (!b.grnBtn && !b.dispBtn && !b.retBtn) return;
+
+    var group = document.getElementById("rtCenterModeGroup");
+    if (!group) {
+      group = document.createElement("div");
+      group.id = "rtCenterModeGroup";
+      group.className = "rt-center-mode-group";
+      var anchor = b.grnBtn || b.dispBtn || b.retBtn;
+      var header = anchor.closest("header, .topbar, .app-header, .c9-header, .mob-topbar, .mobile-header") || anchor.parentElement;
+      if (header) {
+        var rightSide = Array.from(header.children).find(function (ch) {
+          return ch.querySelector && (ch.querySelector("#rtBtnMobileLogout") || /logout/i.test(ch.textContent || ""));
+        });
+        if (rightSide && rightSide.parentElement === header) {
+          header.insertBefore(group, rightSide);
+        } else {
+          header.appendChild(group);
+        }
+      }
+    }
+
+    [b.grnBtn, b.dispBtn, b.retBtn].forEach(function (btn) {
+      if (btn && btn.parentElement !== group) {
+        btn.style.setProperty("display", "", "important");
+        group.appendChild(btn);
+      }
+    });
+  }
+
+  function setActivePill(mode) {
+    var b = findButtons();
+    [
+      [b.grnBtn, mode === "grn"],
+      [b.dispBtn, mode === "dispatch"],
+      [b.retBtn, mode === "return"]
+    ].forEach(function (pair) {
+      var el = pair[0], on = pair[1];
+      if (!el) return;
+      el.classList.toggle("is-active-mode", on);
+      el.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
+  function applyExclusiveMode(mode) {
+    activeMode = mode;
+    setActivePill(mode);
+
+    var retOv = document.getElementById("rtReturnGoodsOverlay");
+    var repOv = document.getElementById("rtDashboardReportOverlay");
+    var grnPanel = document.getElementById("grnPanel");
+    var dispPanel = document.getElementById("dispatchPanel");
+
+    if (repOv) repOv.classList.remove("is-open");
+
+    if (mode === "return") {
+      if (grnPanel) grnPanel.style.setProperty("display", "none", "important");
+      if (dispPanel) dispPanel.style.setProperty("display", "none", "important");
+      if (retOv) {
+        retOv.style.setProperty("display", "block", "important");
+        retOv.style.setProperty("pointer-events", "auto", "important");
+      }
+      if (typeof window.__rtOpenReturnGoods === "function") {
+        try { window.__rtOpenReturnGoods("add"); } catch (e) {}
+      }
+      return;
+    }
+
+    if (retOv) {
+      retOv.style.setProperty("display", "none", "important");
+      retOv.style.setProperty("pointer-events", "none", "important");
+    }
+
+    if (mode === "dispatch") {
+      if (grnPanel) grnPanel.style.setProperty("display", "none", "important");
+      if (dispPanel) dispPanel.style.setProperty("display", "", "important");
+    } else {
+      if (dispPanel) dispPanel.style.setProperty("display", "none", "important");
+      if (grnPanel) grnPanel.style.setProperty("display", "", "important");
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var b = findButtons();
+
+    if (b.retBtn && t.closest("#rtBtnReturnGoods, [data-open-return], [data-action='return-goods']")) {
+      e.preventDefault();
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+      applyExclusiveMode("return");
+      return;
+    }
+    if (b.dispBtn && (t === b.dispBtn || b.dispBtn.contains(t))) {
+      setTimeout(function () { applyExclusiveMode("dispatch"); }, 40);
+      return;
+    }
+    if (b.grnBtn && (t === b.grnBtn || b.grnBtn.contains(t))) {
+      setTimeout(function () { applyExclusiveMode("grn"); }, 40);
+      return;
+    }
+    if (t.closest("#btnRetCloseDesktop, #btnRetCloseMobile")) {
+      setTimeout(function () { applyExclusiveMode("grn"); }, 40);
+    }
+  }, true);
+
+  function init() {
+    placeCenterGroup();
+    setActivePill(activeMode);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 120); });
+  } else {
+    setTimeout(init, 120);
+  }
+  setTimeout(init, 500);
+  window.addEventListener("resize", placeCenterGroup, { passive: true });
+})();
+
+</script>
+<style id="rtUserMenuCss">
+
+/* v92 User Dropdown (1. Profile, 2. Logout) & Hide External Logout Button */
+#rtBtnMobileLogout,
+button[id*="Logout" i]:not(#rtUserMenuLogoutBtn),
+[data-action="logout"]:not(#rtUserMenuLogoutBtn) {
+  display: none !important;
+}
+
+.rt-user-menu-wrap {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  z-index: 100020 !important;
+}
+
+#rtUserDropdownMenu {
+  position: absolute !important;
+  top: calc(100% + 6px) !important;
+  right: 0 !important;
+  min-width: 175px !important;
+  background: #0b1322 !important;
+  border: 1px solid #2a4163 !important;
+  border-radius: 10px !important;
+  padding: 6px !important;
+  display: none !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55) !important;
+  z-index: 100030 !important;
+}
+#rtUserDropdownMenu.is-open {
+  display: flex !important;
+}
+#rtUserDropdownMenu button {
+  width: 100% !important;
+  text-align: left !important;
+  padding: 9px 12px !important;
+  border-radius: 7px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #e2e8f0 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+#rtUserDropdownMenu button:hover {
+  background: rgba(59, 130, 246, 0.16) !important;
+  border-color: rgba(59, 130, 246, 0.35) !important;
+  color: #ffffff !important;
+}
+#rtUserDropdownMenu #rtUserMenuLogoutBtn {
+  color: #fca5a5 !important;
+}
+#rtUserDropdownMenu #rtUserMenuLogoutBtn:hover {
+  background: rgba(185, 28, 28, 0.25) !important;
+  border-color: rgba(239, 68, 68, 0.45) !important;
+  color: #fef2f2 !important;
+}
+
+#rtUserProfileModal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483645 !important;
+  background: rgba(2, 6, 14, 0.82) !important;
+  display: none !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+}
+#rtUserProfileModal.is-open {
+  display: flex !important;
+}
+
+</style>
+<script id="rtUserMenuV92">
+
+;(function () {
+  if (window.__rtUserMenuV92) return;
+  window.__rtUserMenuV92 = true;
+
+  var ACTIVE_USER_KEY = "rt_c9_mobile_active_user_v1";
+  var USERS_KEY = "rt_c9_mobile_users_v1";
+
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getActiveUserName() {
+    var u = window.__rtActiveMobileUser || "";
+    if (!u) {
+      try { u = sessionStorage.getItem(ACTIVE_USER_KEY) || localStorage.getItem(ACTIVE_USER_KEY) || ""; } catch (e) {}
+    }
+    return (u || "Puneet").trim();
+  }
+
+  function findUserPill() {
+    var candidates = Array.from(document.querySelectorAll("button, [role='button'], div, span"));
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      if (el.closest("#rtUserDropdownMenu, #rtUserAppGate, #rtUserProfileModal")) continue;
+      var txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      var hasSvg = !!el.querySelector("svg");
+      var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : { height: 0, width: 0 };
+      if (rect.height >= 28 && rect.height <= 56 && rect.width >= 80 && rect.width <= 260) {
+        if (/^[A-Z]\s+[A-Za-z0-9 _.-]{2,30}$/.test(txt) && (hasSvg || /▾|⌄|▼|chevron|arrow/i.test(el.innerHTML) || el.querySelector("[class*='avatar'], [class*='badge'], span"))) {
+          return el.closest("button, [role='button']") || el;
+        }
+      }
+    }
+    return null;
+  }
+
+  function hideOutsideLogout() {
+    var ext = document.getElementById("rtBtnMobileLogout");
+    if (ext) ext.style.setProperty("display", "none", "important");
+
+    document.querySelectorAll("button, a").forEach(function (el) {
+      if (el.closest("#rtUserDropdownMenu")) return;
+      var t = (el.textContent || "").trim().toLowerCase();
+      if (t === "logout") {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
+  function ensureDropdown() {
+    var pill = findUserPill();
+    if (!pill) return;
+
+    var wrap = pill.closest(".rt-user-menu-wrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "rt-user-menu-wrap";
+      pill.parentNode.insertBefore(wrap, pill);
+      wrap.appendChild(pill);
+    }
+
+    var menu = document.getElementById("rtUserDropdownMenu");
+    if (!menu) {
+      menu = document.createElement("div");
+      menu.id = "rtUserDropdownMenu";
+      menu.setAttribute("role", "menu");
+      menu.innerHTML =
+        '<button id="rtUserMenuProfileBtn" type="button" role="menuitem">1. Profile</button>' +
+        '<button id="rtUserMenuLogoutBtn" type="button" role="menuitem">2. Logout</button>';
+      wrap.appendChild(menu);
+    } else if (menu.parentElement !== wrap) {
+      wrap.appendChild(menu);
+    }
+  }
+
+  function openProfileModal() {
+    var name = getActiveUserName();
+    var role = "Operator";
+    var id = "U1";
+    try {
+      var raw = localStorage.getItem(USERS_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      var hit = Array.isArray(arr) ? arr.find(function (x) { return x && x.name === name; }) : null;
+      if (hit) { role = hit.role || role; id = hit.id || id; }
+    } catch (e) {}
+
+    var modal = document.getElementById("rtUserProfileModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "rtUserProfileModal";
+      modal.innerHTML =
+        '<div style="width:100%;max-width:360px;background:#0b1322;border:1px solid #2a4163;border-radius:12px;padding:18px;color:#f8fafc;display:flex;flex-direction:column;gap:12px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+            '<strong style="font-size:15px;">User Profile</strong>' +
+            '<button id="rtProfileCloseBtn" type="button" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#fff;cursor:pointer;">Close</button>' +
+          '</div>' +
+          '<div id="rtProfileBody" style="font-size:13px;color:#cbd5e1;display:flex;flex-direction:column;gap:6px;"></div>' +
+        '</div>';
+      document.body.appendChild(modal);
+    }
+    var body = document.getElementById("rtProfileBody");
+    if (body) {
+      body.innerHTML =
+        '<div><strong>User ID:</strong> ' + esc(id) + '</div>' +
+        '<div><strong>Name:</strong> ' + esc(name) + '</div>' +
+        '<div><strong>Role:</strong> ' + esc(role) + '</div>';
+    }
+    modal.classList.add("is-open");
+  }
+
+  function triggerLogout() {
+    try {
+      sessionStorage.removeItem(ACTIVE_USER_KEY);
+      localStorage.removeItem(ACTIVE_USER_KEY);
+    } catch (e) {}
+    window.__rtActiveMobileUser = "";
+
+    try {
+      document.querySelectorAll("video").forEach(function (v) {
+        var s = v.srcObject;
+        if (s && s.getTracks) s.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+        v.srcObject = null;
+      });
+    } catch (e) {}
+
+    var gate = document.getElementById("rtUserAppGate");
+    if (gate) {
+      gate.classList.remove("is-unlocked");
+      gate.style.setProperty("display", "flex", "important");
+      gate.style.setProperty("pointer-events", "auto", "important");
+      var inp = document.getElementById("rtMobAppPassInput");
+      if (inp) inp.value = "";
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    var menu = document.getElementById("rtUserDropdownMenu");
+    var pill = findUserPill();
+
+    if (t.closest("#rtUserMenuProfileBtn")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (menu) menu.classList.remove("is-open");
+      openProfileModal();
+      return;
+    }
+
+    if (t.closest("#rtUserMenuLogoutBtn")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (menu) menu.classList.remove("is-open");
+      triggerLogout();
+      return;
+    }
+
+    if (t.closest("#rtProfileCloseBtn")) {
+      e.preventDefault();
+      var m = document.getElementById("rtUserProfileModal");
+      if (m) m.classList.remove("is-open");
+      return;
+    }
+
+    if (pill && (t === pill || pill.contains(t))) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      ensureDropdown();
+      menu = document.getElementById("rtUserDropdownMenu");
+      if (menu) menu.classList.toggle("is-open");
+      return;
+    }
+
+    if (menu && !t.closest(".rt-user-menu-wrap")) {
+      menu.classList.remove("is-open");
+    }
+  }, true);
+
+  function init() {
+    hideOutsideLogout();
+    ensureDropdown();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 140); });
+  } else {
+    setTimeout(init, 140);
+  }
+  setTimeout(init, 600);
+  setTimeout(init, 1400);
+})();
+
+</script>
+<style id="rtStrictLogoutCss">
+
+/* v93 Strict Logout Gate & Session Exit */
+#rtUserAppGate {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483647 !important;
+  background: radial-gradient(circle at top, #0f1f38 0%, #050a12 75%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+  box-sizing: border-box !important;
+  pointer-events: auto !important;
+}
+#rtUserAppGate.is-unlocked {
+  display: none !important;
+  pointer-events: none !important;
+}
+body.rt-logged-out > *:not(#rtUserAppGate):not(#rtAdminAppPassModal) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+</style>
+<script id="rtStrictLogoutV93">
+
+;(function () {
+  if (window.__rtStrictLogoutV93) return;
+  window.__rtStrictLogoutV93 = true;
+
+  var ACTIVE_USER_KEY = "rt_c9_mobile_active_user_v1";
+  var USERS_KEY = "rt_c9_mobile_users_v1";
+  var DEFAULT_USERS = [
+    { id: "U1", name: "Puneet", role: "Operator", appPassword: "101", active: true },
+    { id: "U2", name: "User 2", role: "Operator", appPassword: "102", active: true },
+    { id: "U3", name: "User 3", role: "Operator", appPassword: "103", active: true }
+  ];
+
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function loadUsers() {
+    try {
+      var raw = localStorage.getItem(USERS_KEY);
+      var arr = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(arr) && arr.length) return arr;
+    } catch (e) {}
+    return DEFAULT_USERS.slice();
+  }
+
+  function stopAllCameras() {
+    try {
+      document.querySelectorAll("video").forEach(function (v) {
+        var s = v.srcObject;
+        if (s && s.getTracks) {
+          s.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+        }
+        try { v.pause(); } catch (e) {}
+        v.srcObject = null;
+      });
+    } catch (e) {}
+  }
+
+  function closeOverlays() {
+    ["rtReturnGoodsOverlay", "rtDashboardReportOverlay", "rtUserProfileModal", "rtGrnCamModal", "rtUserDropdownMenu"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("is-open");
+      if (id === "rtReturnGoodsOverlay" || id === "rtGrnCamModal") {
+        el.style.setProperty("display", "none", "important");
+        el.style.setProperty("pointer-events", "none", "important");
+      }
+    });
+  }
+
+  function ensureLoginGate() {
+    var gate = document.getElementById("rtUserAppGate");
+    var users = loadUsers().filter(function (u) { return u && u.active !== false; });
+    var opts = users.map(function (u) {
+      return '<option value="' + esc(u.name) + '">' + esc(u.name + (u.role ? " (" + u.role + ")" : "")) + '</option>';
+    }).join("");
+
+    if (!gate) {
+      gate = document.createElement("div");
+      gate.id = "rtUserAppGate";
+      gate.innerHTML =
+        '<div id="rtUserAppGateCard" style="width:100%;max-width:380px;background:#0b1322;border:1px solid #264066;border-radius:14px;padding:22px 20px;color:#f8fafc;box-shadow:0 20px 50px rgba(0,0,0,0.7);box-sizing:border-box;">' +
+          '<div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#60a5fa;font-weight:700;margin-bottom:4px;">C9 Warehouse</div>' +
+          '<h2 style="margin:0 0 6px;font-size:18px;color:#f8fafc;">User Login</h2>' +
+          '<p style="margin:0 0 14px;font-size:12px;color:#94a3b8;">Program mein enter karne ke liye User aur App Password dalein.</p>' +
+          '<form id="rtUserAppGateForm" style="display:flex;flex-direction:column;gap:10px;">' +
+            '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;">User' +
+              '<select id="rtMobUserSelect" style="padding:10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;font-size:13px;">' + opts + '</select>' +
+            '</label>' +
+            '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;">App Password' +
+              '<input id="rtMobAppPassInput" type="password" autocomplete="current-password" placeholder="Enter App Password" style="padding:10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;font-size:13px;" />' +
+            '</label>' +
+            '<div id="rtMobUserErr" style="min-height:16px;font-size:12px;color:#f87171;"></div>' +
+            '<button type="submit" style="padding:10px 14px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Login</button>' +
+          '</form>' +
+        '</div>';
+      document.body.appendChild(gate);
+    } else {
+      var sel = document.getElementById("rtMobUserSelect");
+      if (sel && opts) sel.innerHTML = opts;
+    }
+
+    var form = document.getElementById("rtUserAppGateForm");
+    if (form && !form.dataset.v93Bound) {
+      form.dataset.v93Bound = "1";
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var uName = (document.getElementById("rtMobUserSelect") || {}).value || "";
+        var pass = String((document.getElementById("rtMobAppPassInput") || {}).value || "").trim();
+        var err = document.getElementById("rtMobUserErr");
+        var hit = loadUsers().find(function (u) {
+          return u && u.active !== false && u.name === uName && String(u.appPassword || "").trim() === pass;
+        });
+        if (!hit) {
+          if (err) err.textContent = "Galat user ya App Password.";
+          return;
+        }
+        try {
+          sessionStorage.setItem(ACTIVE_USER_KEY, hit.name);
+          localStorage.setItem(ACTIVE_USER_KEY, hit.name);
+        } catch (e2) {}
+        window.__rtActiveMobileUser = hit.name;
+        document.body.classList.remove("rt-logged-out");
+        var g = document.getElementById("rtUserAppGate");
+        if (g) {
+          g.classList.add("is-unlocked");
+          g.style.setProperty("display", "none", "important");
+          g.style.setProperty("pointer-events", "none", "important");
+        }
+      });
+    }
+    return gate;
+  }
+
+  function exitProgramToLogin() {
+    stopAllCameras();
+    closeOverlays();
+    try {
+      sessionStorage.removeItem(ACTIVE_USER_KEY);
+      localStorage.removeItem(ACTIVE_USER_KEY);
+    } catch (e) {}
+    window.__rtActiveMobileUser = "";
+    document.body.classList.add("rt-logged-out");
+
+    var gate = ensureLoginGate();
+    gate.classList.remove("is-unlocked");
+    gate.style.setProperty("display", "flex", "important");
+    gate.style.setProperty("pointer-events", "auto", "important");
+
+    var passInp = document.getElementById("rtMobAppPassInput");
+    var errEl = document.getElementById("rtMobUserErr");
+    if (errEl) errEl.textContent = "";
+    if (passInp) {
+      passInp.value = "";
+      setTimeout(function () { try { passInp.focus(); } catch (e) {} }, 60);
+    }
+  }
+
+  window.__rtExitToLoginV93 = exitProgramToLogin;
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest("#rtUserMenuLogoutBtn")) {
+      e.preventDefault();
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+      exitProgramToLogin();
+    }
+  }, true);
+})();
+
+</script>
+<style id="rtGrnSubmitCamCss">
+
+/* v94 GRN Submit Auto-Open Camera & Inline Close Button */
+#rtGrnInlineCamBox {
+  display: none;
+  margin-top: 10px;
+  background: #09111e;
+  border: 1px solid #2563eb;
+  border-radius: 12px;
+  padding: 12px;
+  color: #f8fafc;
+  flex-direction: column;
+  gap: 8px;
+}
+#rtGrnInlineCamBox.is-open {
+  display: flex;
+}
+#rtGrnInlineCamHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#rtGrnInlineCamVideoWrap {
+  position: relative;
+  width: 100%;
+  max-height: 280px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #02060e;
+  border: 1px solid #1e3a5f;
+}
+#rtGrnInlineCamVideo {
+  width: 100%;
+  max-height: 280px;
+  object-fit: cover;
+  display: block;
+}
+#rtBtnGrnCamCloseInline {
+  padding: 6px 13px;
+  border-radius: 8px;
+  border: 1px solid #ef4444;
+  background: #991b1b;
+  color: #fef2f2;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#rtBtnGrnCamCloseInline:hover {
+  background: #b91c1c;
+}
+
+</style>
+<script id="rtGrnSubmitCamV94">
+
+;(function () {
+  if (window.__rtGrnSubmitCamV94) return;
+  window.__rtGrnSubmitCamV94 = true;
+
+  var stream = null;
+  var rafId = null;
+  var scanning = false;
+  var facingMode = "environment";
+  var manualClosed = false;
+
+  function findGrnPanel() {
+    var panel = document.getElementById("grnPanel");
+    if (panel) return panel;
+    var sub = document.getElementById("btnGrnSubmit");
+    if (sub) return sub.closest("section, .card, .panel, div");
+    var headings = document.querySelectorAll("h1, h2, h3, h4, strong, div");
+    for (var i = 0; i < headings.length; i++) {
+      var t = (headings[i].textContent || "").trim();
+      if (/1\.\s*Goods\s*GRN\s*[—-]\s*Document\s*Submit/i.test(t)) {
+        return headings[i].closest("section, .card, .panel, div") || headings[i].parentElement;
+      }
+    }
+    return null;
+  }
+
+  function findSubmitBtn() {
+    var b = document.getElementById("btnGrnSubmit");
+    if (b) return b;
+    var panel = findGrnPanel();
+    if (!panel) return null;
+    var btns = panel.querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) {
+      if (/^submit$/i.test((btns[i].textContent || "").trim())) return btns[i];
+    }
+    return null;
+  }
+
+  function findEanInput() {
+    var ids = ["eanScanInput", "grnEanInput", "scanEanInput"];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el) return el;
+    }
+    var panel = findGrnPanel();
+    if (panel) {
+      var inputs = panel.querySelectorAll("input");
+      for (var j = 0; j < inputs.length; j++) {
+        var ph = (inputs[j].getAttribute("placeholder") || "").toLowerCase();
+        if (ph.indexOf("ean") !== -1) return inputs[j];
+      }
+    }
+    return null;
+  }
+
+  function findDocInput() {
+    var ids = ["grnDocInput", "docNoInput"];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el) return el;
+    }
+    var panel = findGrnPanel();
+    if (panel) {
+      var inputs = panel.querySelectorAll("input[type='text'], input:not([type])");
+      for (var j = 0; j < inputs.length; j++) {
+        var ph = (inputs[j].getAttribute("placeholder") || "").toLowerCase();
+        if (ph.indexOf("document") !== -1 || ph.indexOf("grn") !== -1) return inputs[j];
+      }
+    }
+    return null;
+  }
+
+  function stopInlineCamera() {
+    scanning = false;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (stream) {
+      try {
+        stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      } catch (e) {}
+      stream = null;
+    }
+    var vid = document.getElementById("rtGrnInlineCamVideo");
+    if (vid) {
+      try { vid.pause(); } catch (e) {}
+      vid.srcObject = null;
+    }
+    var box = document.getElementById("rtGrnInlineCamBox");
+    if (box) box.classList.remove("is-open");
+
+    // Also close legacy modal if open
+    var modal = document.getElementById("rtGrnCamModal");
+    if (modal) modal.classList.remove("is-open");
+  }
+
+  function ensureInlineBox() {
+    var box = document.getElementById("rtGrnInlineCamBox");
+    if (box) return box;
+
+    var eanInp = findEanInput();
+    var panel = findGrnPanel();
+    var anchor = (eanInp && eanInp.closest("div")) || panel;
+    if (!anchor) return null;
+
+    box = document.createElement("div");
+    box.id = "rtGrnInlineCamBox";
+    box.innerHTML =
+      '<div id="rtGrnInlineCamHeader">' +
+        '<strong style="font-size:13px;color:#93c5fd;">GRN Live Camera Scanner</strong>' +
+        '<div style="display:flex;gap:6px;align-items:center;">' +
+          '<button id="rtBtnGrnCamSwitchInline" type="button" style="padding:6px 10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-size:12px;font-weight:600;cursor:pointer;">Switch</button>' +
+          '<button id="rtBtnGrnCamCloseInline" type="button">Close Camera</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="rtGrnInlineCamVideoWrap">' +
+        '<video id="rtGrnInlineCamVideo" playsinline autoplay muted></video>' +
+      '</div>' +
+      '<div id="rtGrnInlineCamStatus" style="font-size:12px;color:#cbd5e1;">Camera start ho raha hai...</div>';
+
+    if (anchor.parentNode) {
+      anchor.parentNode.insertBefore(box, anchor.nextSibling);
+    } else {
+      anchor.appendChild(box);
+    }
+    return box;
+  }
+
+  function applyScannedEan(code) {
+    var clean = String(code || "").trim();
+    if (!clean) return;
+    var inp = findEanInput();
+    if (inp) {
+      inp.value = clean;
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+      inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, bubbles: true }));
+    }
+    stopInlineCamera();
+  }
+
+  async function startInlineCamera(preferredFacing) {
+    manualClosed = false;
+    facingMode = preferredFacing || facingMode || "environment";
+    var box = ensureInlineBox();
+    if (!box) return;
+    box.classList.add("is-open");
+
+    var statusEl = document.getElementById("rtGrnInlineCamStatus");
+    var vid = document.getElementById("rtGrnInlineCamVideo");
+
+    if (stream) {
+      try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      stream = null;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (statusEl) statusEl.textContent = "Camera API available nahi hai (HTTPS check karein).";
+      return;
+    }
+
+    var attempts = [
+      { video: { facingMode: { exact: facingMode } }, audio: false },
+      { video: { facingMode: { ideal: facingMode } }, audio: false },
+      { video: true, audio: false }
+    ];
+    var got = null;
+    for (var i = 0; i < attempts.length; i++) {
+      try {
+        got = await navigator.mediaDevices.getUserMedia(attempts[i]);
+        if (got) break;
+      } catch (e) {}
+    }
+
+    if (!got) {
+      if (statusEl) statusEl.textContent = "Camera permission allow karein ya Close Camera dabayein.";
+      return;
+    }
+
+    stream = got;
+    if (vid) {
+      vid.srcObject = stream;
+      try { await vid.play(); } catch (e) {}
+    }
+    if (statusEl) statusEl.textContent = "Barcode scan karein — band karne ke liye Close Camera dabayein.";
+
+    scanning = true;
+    var detector = null;
+    if ("BarcodeDetector" in window) {
+      try {
+        detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "qr_code"] });
+      } catch (e) { detector = null; }
+    }
+
+    var loop = async function () {
+      if (!scanning || !vid || vid.readyState < 2) {
+        if (scanning) rafId = requestAnimationFrame(loop);
+        return;
+      }
+      if (detector) {
+        try {
+          var codes = await detector.detect(vid);
+          if (codes && codes.length && codes[0].rawValue) {
+            if (typeof window.__rtOnCameraEanScannedV95 === 'function') { window.__rtOnCameraEanScannedV95(codes[0].rawValue); scanning = false; } else { applyScannedEan(codes[0].rawValue); }
+            return;
+          }
+        } catch (e) {}
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+    rafId = requestAnimationFrame(loop);
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    if (t.closest("#rtBtnGrnCamCloseInline")) {
+      e.preventDefault();
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+      manualClosed = true;
+      stopInlineCamera();
+      return;
+    }
+
+    if (t.closest("#rtBtnGrnCamSwitchInline")) {
+      e.preventDefault();
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+      startInlineCamera(facingMode === "environment" ? "user" : "environment");
+      return;
+    }
+
+    var subBtn = findSubmitBtn();
+    if (subBtn && (t === subBtn || subBtn.contains(t))) {
+      var docInp = findDocInput();
+      var docVal = docInp ? String(docInp.value || "").trim() : "";
+      if (docVal) {
+        setTimeout(function () {
+          if (!manualClosed) startInlineCamera("environment");
+        }, 120);
+      }
+      return;
+    }
+
+    if (t.closest("#btnClearGrn")) {
+      manualClosed = false;
+      stopInlineCamera();
+    }
+  }, true);
+
+  window.addEventListener("pagehide", stopInlineCamera);
+})();
+
+</script>
+<style id="rtGrnScanQtyCss">
+
+/* v95 GRN Camera Scan Qty Column, Auto-Report Sync, Edit/Delete & Submit */
+#rtGrnCamEntryRow {
+  display: grid;
+  grid-template-columns: 1.5fr 0.85fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+@media (max-width: 600px) {
+  #rtGrnCamEntryRow {
+    grid-template-columns: 1fr;
+  }
+}
+#rtGrnCamEntryRow input {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #060d18;
+  color: #f8fafc;
+  font-size: 13px;
+}
+#rtGrnCamSubmitBtn {
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 1px solid #16a34a;
+  background: #15803d;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#rtGrnCamSubmitBtn:hover {
+  background: #16a34a;
+}
+#rtGrnScannedReportWrap {
+  margin-top: 12px;
+  background: #09111e;
+  border: 1px solid #22344f;
+  border-radius: 12px;
+  padding: 12px;
+  color: #f8fafc;
+}
+#rtGrnScannedReportWrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+#rtGrnScannedReportWrap th,
+#rtGrnScannedReportWrap td {
+  padding: 8px 9px;
+  border-top: 1px solid #17263c;
+  text-align: left;
+  vertical-align: middle;
+}
+#rtGrnScannedReportWrap th {
+  border-top: none;
+  background: #0f1d33;
+  color: #93c5fd;
+  font-weight: 700;
+}
+.rt-grn-act-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  margin-right: 4px;
+}
+.rt-grn-edit-btn {
+  background: #1d4ed8;
+  border-color: #3b82f6;
+  color: #fff;
+}
+.rt-grn-del-btn {
+  background: #7f1d1d;
+  border-color: #ef4444;
+  color: #fef2f2;
+}
+
+</style>
+<script id="rtGrnScanQtyV95">
+
+;(function () {
+  if (window.__rtGrnScanQtyV95) return;
+  window.__rtGrnScanQtyV95 = true;
+
+  var STORAGE_KEY = "rt_c9_grn_scanned_report_v1";
+  var editIndex = -1;
+
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getDocNo() {
+    var docEl = document.getElementById("grnDocInput") || document.getElementById("docNoInput");
+    if (docEl && String(docEl.value || "").trim()) return String(docEl.value).trim();
+    var txt = (document.body.textContent || "").match(/Doc:\s*([A-Za-z0-9_-]+)/);
+    return txt ? txt[1] : "GRN";
+  }
+
+  function loadRows() {
+    try {
+      var raw = window.__rtSafeStorage ? window.__rtSafeStorage.get(STORAGE_KEY) : localStorage.getItem(STORAGE_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveRows(rows) {
+    try {
+      var raw = JSON.stringify(rows);
+      if (window.__rtSafeStorage) window.__rtSafeStorage.set(STORAGE_KEY, raw);
+      else localStorage.setItem(STORAGE_KEY, raw);
+    } catch (e) {}
+  }
+
+  function findGrnPanel() {
+    return document.getElementById("grnPanel") ||
+      (document.getElementById("btnGrnSubmit") && document.getElementById("btnGrnSubmit").closest("section, .card, .panel, div")) ||
+      document.body;
+  }
+
+  function ensureCamEntryControls() {
+    var box = document.getElementById("rtGrnInlineCamBox");
+    if (!box) return;
+    if (document.getElementById("rtGrnCamEntryRow")) return;
+
+    var row = document.createElement("div");
+    row.id = "rtGrnCamEntryRow";
+    row.innerHTML =
+      '<input id="rtGrnCamEanInput" type="text" placeholder="Scanned EAN Number" autocomplete="off" />' +
+      '<input id="rtGrnCamQtyInput" type="number" min="1" step="1" placeholder="Qty (Manual)" />' +
+      '<button id="rtGrnCamSubmitBtn" type="button">Submit</button>';
+
+    var statusEl = document.getElementById("rtGrnInlineCamStatus");
+    if (statusEl && statusEl.parentElement === box) {
+      box.insertBefore(row, statusEl);
+    } else {
+      box.appendChild(row);
+    }
+  }
+
+  function ensureReportTable() {
+    var wrap = document.getElementById("rtGrnScannedReportWrap");
+    if (wrap) return wrap;
+
+    var panel = findGrnPanel();
+    if (!panel) return null;
+
+    wrap = document.createElement("div");
+    wrap.id = "rtGrnScannedReportWrap";
+    wrap.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+        '<strong style="font-size:13px;color:#93c5fd;">GRN Scanned Report</strong>' +
+        '<span id="rtGrnReportSummary" style="font-size:12px;color:#cbd5e1;">0 items | Total Qty: 0</span>' +
+      '</div>' +
+      '<div style="overflow:auto;">' +
+        '<table>' +
+          '<thead>' +
+            '<tr>' +
+              '<th>#</th>' +
+              '<th>Doc No</th>' +
+              '<th>EAN</th>' +
+              '<th>Qty</th>' +
+              '<th>Time</th>' +
+              '<th>Action</th>' +
+            '</tr>' +
+          '</thead>' +
+          '<tbody id="rtGrnScannedReportTbody"></tbody>' +
+        '</table>' +
+      '</div>';
+
+    var tbody = document.getElementById("grnTbody");
+    var hostTable = tbody ? tbody.closest("table, .table-wrap, div") : null;
+    if (hostTable && hostTable.parentNode === panel) {
+      panel.insertBefore(wrap, hostTable);
+    } else {
+      panel.appendChild(wrap);
+    }
+    return wrap;
+  }
+
+  function renderReportTable() {
+    ensureReportTable();
+    var tbody = document.getElementById("rtGrnScannedReportTbody");
+    var sumEl = document.getElementById("rtGrnReportSummary");
+    if (!tbody) return;
+
+    var rows = loadRows();
+    var totalQty = 0;
+    rows.forEach(function (r) { totalQty += Number(r.qty) || 0; });
+    if (sumEl) sumEl.textContent = rows.length + " items | Total Qty: " + totalQty;
+
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:14px;">Abhi koi scanned EAN + Qty report mein nahi hai.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map(function (r, idx) {
+      return '<tr>' +
+        '<td>' + (idx + 1) + '</td>' +
+        '<td>' + esc(r.docNo || "GRN") + '</td>' +
+        '<td style="font-weight:700;color:#f8fafc;">' + esc(r.ean) + '</td>' +
+        '<td style="color:#38bdf8;font-weight:700;">' + esc(r.qty) + '</td>' +
+        '<td>' + esc(r.time || "") + '</td>' +
+        '<td>' +
+          '<button type="button" class="rt-grn-act-btn rt-grn-edit-btn" data-grn-edit="' + idx + '">Edit</button>' +
+          '<button type="button" class="rt-grn-act-btn rt-grn-del-btn" data-grn-del="' + idx + '">Delete</button>' +
+        '</td>' +
+      '</tr>';
+    }).join("");
+  }
+
+  function syncEanToMainInput(ean, qty) {
+    var inp = document.getElementById("eanScanInput") || document.getElementById("grnEanInput");
+    if (inp) {
+      inp.value = ean;
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    var qtyInp = document.getElementById("grnQtyInput") || document.getElementById("qtyInput");
+    if (qtyInp && qty) {
+      qtyInp.value = qty;
+      qtyInp.dispatchEvent(new Event("input", { bubbles: true }));
+      qtyInp.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+
+  function commitEntry(fromAutoQty) {
+    var eanEl = document.getElementById("rtGrnCamEanInput");
+    var qtyEl = document.getElementById("rtGrnCamQtyInput");
+    var ean = eanEl ? String(eanEl.value || "").trim() : "";
+    var qtyNum = qtyEl ? parseInt(String(qtyEl.value || "").trim(), 10) : 0;
+
+    if (!ean) return;
+    if (!qtyNum || isNaN(qtyNum) || qtyNum <= 0) {
+      if (!fromAutoQty && qtyEl) qtyEl.focus();
+      return;
+    }
+
+    var rows = loadRows();
+    var nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    var entry = {
+      docNo: getDocNo(),
+      ean: ean,
+      qty: qtyNum,
+      time: nowTime
+    };
+
+    if (editIndex >= 0 && editIndex < rows.length) {
+      rows[editIndex] = entry;
+      editIndex = -1;
+    } else {
+      rows.unshift(entry);
+    }
+    saveRows(rows);
+    syncEanToMainInput(ean, qtyNum);
+    renderReportTable();
+
+    if (eanEl) eanEl.value = "";
+    if (qtyEl) qtyEl.value = "";
+    var subBtn = document.getElementById("rtGrnCamSubmitBtn");
+    if (subBtn) subBtn.textContent = "Submit";
+    var statusEl = document.getElementById("rtGrnInlineCamStatus");
+    if (statusEl) statusEl.textContent = "Report mein save ho gaya: " + ean + " (Qty: " + qtyNum + ")";
+  }
+
+  // Override v94 auto-close on scan so user can fill manual Qty inside camera box
+  window.__rtOnCameraEanScannedV95 = function (code) {
+    ensureCamEntryControls();
+    var eanEl = document.getElementById("rtGrnCamEanInput");
+    var qtyEl = document.getElementById("rtGrnCamQtyInput");
+    if (eanEl) eanEl.value = String(code || "").trim();
+    if (qtyEl) {
+      qtyEl.value = "";
+      setTimeout(function () { try { qtyEl.focus(); } catch (e) {} }, 60);
+    }
+  };
+
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t || t.id !== "rtGrnCamQtyInput") return;
+    var val = parseInt(String(t.value || "").trim(), 10);
+    var eanEl = document.getElementById("rtGrnCamEanInput");
+    var ean = eanEl ? String(eanEl.value || "").trim() : "";
+    if (ean && !isNaN(val) && val > 0) {
+      clearTimeout(window.__rtGrnAutoQtyTimer);
+      window.__rtGrnAutoQtyTimer = setTimeout(function () {
+        commitEntry(true);
+      }, 280);
+    }
+  }, true);
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    if (t.closest("#rtGrnCamSubmitBtn")) {
+      e.preventDefault();
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+      commitEntry(false);
+      return;
+    }
+
+    var editBtn = t.closest("[data-grn-edit]");
+    if (editBtn) {
+      e.preventDefault();
+      var idx = parseInt(editBtn.getAttribute("data-grn-edit"), 10);
+      var rows = loadRows();
+      if (!isNaN(idx) && rows[idx]) {
+        editIndex = idx;
+        var box = document.getElementById("rtGrnInlineCamBox");
+        if (box) box.classList.add("is-open");
+        ensureCamEntryControls();
+        var eanEl = document.getElementById("rtGrnCamEanInput");
+        var qtyEl = document.getElementById("rtGrnCamQtyInput");
+        var subBtn = document.getElementById("rtGrnCamSubmitBtn");
+        if (eanEl) eanEl.value = rows[idx].ean || "";
+        if (qtyEl) {
+          qtyEl.value = rows[idx].qty || "";
+          qtyEl.focus();
+        }
+        if (subBtn) subBtn.textContent = "Update";
+      }
+      return;
+    }
+
+    var delBtn = t.closest("[data-grn-del]");
+    if (delBtn) {
+      e.preventDefault();
+      var dIdx = parseInt(delBtn.getAttribute("data-grn-del"), 10);
+      var rows2 = loadRows();
+      if (!isNaN(dIdx) && rows2[dIdx]) {
+        rows2.splice(dIdx, 1);
+        saveRows(rows2);
+        renderReportTable();
+      }
+    }
+  }, true);
+
+  function init() {
+    ensureCamEntryControls();
+    renderReportTable();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 180); });
+  } else {
+    setTimeout(init, 180);
+  }
+  setTimeout(init, 700);
+})();
+
+</script>
 </body>
 </html>
