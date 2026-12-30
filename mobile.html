@@ -2952,442 +2952,9 @@ aside a, aside button,
 })();
 
 </script>
-<script id="rtDistributorMasterCrudV68">
+<style id="rtGitHubReadyV82Css">
 
-;(function () {
-  if (window.__rtDistributorMasterCrudV68) return;
-  window.__rtDistributorMasterCrudV68 = true;
-
-  var DIST_MASTER_KEY = "rt_c9_distributor_master_v1";
-  var DIST_DROPDOWN_KEY = "rt_c9_distributors_v1";
-
-  function esc(v) {
-    return String(v == null ? "" : v)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function loadDistMaster() {
-    try {
-      var raw = localStorage.getItem(DIST_MASTER_KEY);
-      if (raw) {
-        var arr = JSON.parse(raw);
-        if (Array.isArray(arr)) return arr;
-      }
-    } catch (e) {}
-    return [
-      { code: "CUST-001", name: "Apex Distributors", city: "Jaipur", address: "MI Road, Sector 4", mobile: "9829011122", email: "apex@example.com" },
-      { code: "CUST-002", name: "Bharat Pharma & FMCG", city: "Udaipur", address: "Hiran Magri, Phase 2", mobile: "9829033344", email: "bharat@example.com" }
-    ];
-  }
-
-  function saveDistMaster(list) {
-    try {
-      localStorage.setItem(DIST_MASTER_KEY, JSON.stringify(list));
-      // Sync dropdown list used by Return Goods -> 1. Add
-      var names = list.map(function (r) { return r.name; }).filter(Boolean);
-      localStorage.setItem(DIST_DROPDOWN_KEY, JSON.stringify(names));
-    } catch (e) {}
-  }
-
-  function findDistributorHost() {
-    // Look for Report 6 / Distributor Master panel in upload.html or admin.html
-    var panel = document.querySelector('[data-report-panel="6"], #reportPanel6, #distributorMasterPanel');
-    if (panel) return panel;
-
-    var headings = document.querySelectorAll("h1, h2, h3, h4, h5, button, [role='tab']");
-    for (var i = 0; i < headings.length; i++) {
-      var txt = (headings[i].textContent || "").trim();
-      if (/6\.\s*Distributor\s+Master|Distributor\s+Master/i.test(txt)) {
-        var parent = headings[i].closest("section, .card, .panel, .tab-panel, [data-report-panel]") || headings[i].parentElement;
-        if (parent) return parent;
-      }
-    }
-    return null;
-  }
-
-  function ensureCrudUi(host) {
-    if (!host) return null;
-    var wrap = host.querySelector("#rtDistMasterCrudWrap");
-    if (wrap) return wrap;
-
-    wrap = document.createElement("div");
-    wrap.id = "rtDistMasterCrudWrap";
-    wrap.style.cssText = "display:flex;flex-direction:column;gap:12px;margin-top:10px;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:14px;";
-    wrap.innerHTML =
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-        '<strong style="font-size:14px;color:#f8fafc;">Distributor Master</strong>' +
-        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
-          '<input id="rtDistSearch" type="text" placeholder="Search code, name, city..." style="padding:6px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;font-size:12px;min-width:200px;" />' +
-          '<button id="rtBtnDistAddOpen" type="button" style="padding:7px 14px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add</button>' +
-        '</div>' +
-      '</div>' +
-      '<div id="rtDistFormCard" style="display:none;background:#060d18;border:1px solid #2563eb;border-radius:10px;padding:12px;">' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;">' +
-          '<input id="rtDistEditIdx" type="hidden" value="-1" />' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">Customer Code' +
-            '<input id="rtDistCode" type="text" placeholder="e.g. CUST-003" style="padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1322;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">Distributor Name' +
-            '<input id="rtDistName" type="text" placeholder="Distributor Name" style="padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1322;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">City' +
-            '<input id="rtDistCity" type="text" placeholder="City" style="padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1322;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">Address' +
-            '<input id="rtDistAddress" type="text" placeholder="Address" style="padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1322;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">Mobile Number' +
-            '<input id="rtDistMobile" type="text" placeholder="Mobile Number" style="padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1322;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">Email ID' +
-            '<input id="rtDistEmail" type="email" placeholder="email@example.com" style="padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1322;color:#f8fafc;" />' +
-          '</label>' +
-        '</div>' +
-        '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">' +
-          '<button id="rtBtnDistCancel" type="button" style="padding:6px 12px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:12px;cursor:pointer;">Cancel</button>' +
-          '<button id="rtBtnDistSave" type="button" style="padding:6px 14px;border-radius:7px;border:1px solid #2563eb;background:#1d4ed8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Save</button>' +
-        '</div>' +
-      '</div>' +
-      '<div style="overflow:auto;">' +
-        '<table class="c9-table" style="width:100%;border-collapse:collapse;font-size:12px;">' +
-          '<thead>' +
-            '<tr>' +
-              '<th>Customer Code</th>' +
-              '<th>Distributor Name</th>' +
-              '<th>City</th>' +
-              '<th>Address</th>' +
-              '<th>Mobile Number</th>' +
-              '<th>Email ID</th>' +
-              '<th>Action</th>' +
-            '</tr>' +
-          '</thead>' +
-          '<tbody id="rtDistMasterTbody"></tbody>' +
-        '</table>' +
-      '</div>';
-
-    host.appendChild(wrap);
-    return wrap;
-  }
-
-  function renderDistributorTable() {
-    var tbody = document.getElementById("rtDistMasterTbody");
-    if (!tbody) return;
-    var q = ((document.getElementById("rtDistSearch") || {}).value || "").trim().toLowerCase();
-    var list = loadDistMaster();
-    var filtered = list.filter(function (r) {
-      if (!q) return true;
-      return (
-        String(r.code || "").toLowerCase().indexOf(q) !== -1 ||
-        String(r.name || "").toLowerCase().indexOf(q) !== -1 ||
-        String(r.city || "").toLowerCase().indexOf(q) !== -1 ||
-        String(r.mobile || "").toLowerCase().indexOf(q) !== -1 ||
-        String(r.email || "").toLowerCase().indexOf(q) !== -1
-      );
-    });
-
-    if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:14px;">Koi Distributor record nahi mila.</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = filtered.map(function (r) {
-      var realIdx = list.indexOf(r);
-      return (
-        '<tr>' +
-          '<td><strong>' + esc(r.code) + '</strong></td>' +
-          '<td>' + esc(r.name) + '</td>' +
-          '<td>' + esc(r.city) + '</td>' +
-          '<td>' + esc(r.address) + '</td>' +
-          '<td>' + esc(r.mobile) + '</td>' +
-          '<td>' + esc(r.email) + '</td>' +
-          '<td style="white-space:nowrap;">' +
-            '<button type="button" data-dist-edit="' + realIdx + '" style="padding:4px 9px;border-radius:6px;border:1px solid #3b82f6;background:#1e3a8a;color:#fff;font-size:11px;font-weight:600;cursor:pointer;margin-right:5px;">Edit</button>' +
-            '<button type="button" data-dist-del="' + realIdx + '" style="padding:4px 9px;border-radius:6px;border:1px solid #dc2626;background:#991b1b;color:#fff;font-size:11px;font-weight:600;cursor:pointer;">Delete</button>' +
-          '</td>' +
-        '</tr>'
-      );
-    }).join("");
-  }
-
-  function openDistForm(editIdx) {
-    var card = document.getElementById("rtDistFormCard");
-    if (!card) return;
-    var list = loadDistMaster();
-    var idxInp = document.getElementById("rtDistEditIdx");
-    var codeInp = document.getElementById("rtDistCode");
-    var nameInp = document.getElementById("rtDistName");
-    var cityInp = document.getElementById("rtDistCity");
-    var addrInp = document.getElementById("rtDistAddress");
-    var mobInp = document.getElementById("rtDistMobile");
-    var emailInp = document.getElementById("rtDistEmail");
-
-    if (typeof editIdx === "number" && editIdx >= 0 && list[editIdx]) {
-      var r = list[editIdx];
-      if (idxInp) idxInp.value = String(editIdx);
-      if (codeInp) codeInp.value = r.code || "";
-      if (nameInp) nameInp.value = r.name || "";
-      if (cityInp) cityInp.value = r.city || "";
-      if (addrInp) addrInp.value = r.address || "";
-      if (mobInp) mobInp.value = r.mobile || "";
-      if (emailInp) emailInp.value = r.email || "";
-    } else {
-      if (idxInp) idxInp.value = "-1";
-      if (codeInp) codeInp.value = "";
-      if (nameInp) nameInp.value = "";
-      if (cityInp) cityInp.value = "";
-      if (addrInp) addrInp.value = "";
-      if (mobInp) mobInp.value = "";
-      if (emailInp) emailInp.value = "";
-    }
-    card.style.display = "block";
-    if (codeInp) codeInp.focus();
-  }
-
-  function syncReturnDistributorDropdown() {
-    var sel = document.getElementById("retDistributorSelect");
-    if (!sel) return;
-    var list = loadDistMaster();
-    var cur = sel.value;
-    var opts = ['<option value="">-- Select Distributor --</option>'].concat(
-      list.map(function (r) {
-        return '<option value="' + esc(r.name) + '">' + esc(r.name) + (r.code ? ' (' + esc(r.code) + ')' : '') + '</option>';
-      })
-    );
-    sel.innerHTML = opts.join("");
-    if (cur) sel.value = cur;
-  }
-
-  function initDistMaster() {
-    var host = findDistributorHost();
-    if (host) {
-      ensureCrudUi(host);
-      renderDistributorTable();
-    }
-    syncReturnDistributorDropdown();
-  }
-
-  document.addEventListener("click", function (e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-
-    if (t.closest('[data-report-target="6"]')) {
-      setTimeout(initDistMaster, 60);
-      return;
-    }
-    if (t.closest("#rtBtnDistAddOpen")) {
-      openDistForm(-1);
-      return;
-    }
-    if (t.closest("#rtBtnDistCancel")) {
-      var card = document.getElementById("rtDistFormCard");
-      if (card) card.style.display = "none";
-      return;
-    }
-    if (t.closest("#rtBtnDistSave")) {
-      var idx = Number((document.getElementById("rtDistEditIdx") || {}).value);
-      var code = ((document.getElementById("rtDistCode") || {}).value || "").trim();
-      var name = ((document.getElementById("rtDistName") || {}).value || "").trim();
-      var city = ((document.getElementById("rtDistCity") || {}).value || "").trim();
-      var address = ((document.getElementById("rtDistAddress") || {}).value || "").trim();
-      var mobile = ((document.getElementById("rtDistMobile") || {}).value || "").trim();
-      var email = ((document.getElementById("rtDistEmail") || {}).value || "").trim();
-
-      if (!code || !name) {
-        alert("Customer Code aur Distributor Name dono zaroori hain.");
-        return;
-      }
-
-      var list = loadDistMaster();
-      var record = { code: code, name: name, city: city, address: address, mobile: mobile, email: email };
-      if (!isNaN(idx) && idx >= 0 && list[idx]) {
-        list[idx] = record;
-      } else {
-        list.push(record);
-      }
-      saveDistMaster(list);
-      var formCard = document.getElementById("rtDistFormCard");
-      if (formCard) formCard.style.display = "none";
-      renderDistributorTable();
-      syncReturnDistributorDropdown();
-      return;
-    }
-    var editBtn = t.closest("button[data-dist-edit]");
-    if (editBtn) {
-      openDistForm(Number(editBtn.getAttribute("data-dist-edit")));
-      return;
-    }
-    var delBtn = t.closest("button[data-dist-del]");
-    if (delBtn) {
-      var dIdx = Number(delBtn.getAttribute("data-dist-del"));
-      var dList = loadDistMaster();
-      if (!isNaN(dIdx) && dList[dIdx]) {
-        if (confirm("Is distributor record ko delete karna hai?")) {
-          dList.splice(dIdx, 1);
-          saveDistMaster(dList);
-          renderDistributorTable();
-          syncReturnDistributorDropdown();
-        }
-      }
-      return;
-    }
-  }, true);
-
-  document.addEventListener("input", function (e) {
-    if (e.target && e.target.id === "rtDistSearch") {
-      renderDistributorTable();
-    }
-  }, true);
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { setTimeout(initDistMaster, 250); });
-  } else {
-    setTimeout(initDistMaster, 250);
-  }
-  setTimeout(initDistMaster, 800);
-})();
-
-</script>
-<script id="rtDistributorAutoSyncV69">
-
-;(function () {
-  if (window.__rtDistributorAutoSyncV69) return;
-  window.__rtDistributorAutoSyncV69 = true;
-
-  var DIST_MASTER_KEY = "rt_c9_distributor_master_v1";
-  var DIST_DROPDOWN_KEY = "rt_c9_distributors_v1";
-  var LAST_SIG = "";
-
-  function esc(v) {
-    return String(v == null ? "" : v)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function readMasterDistributors() {
-    var list = [];
-    try {
-      var raw = localStorage.getItem(DIST_MASTER_KEY);
-      if (raw) {
-        var arr = JSON.parse(raw);
-        if (Array.isArray(arr)) {
-          arr.forEach(function (r) {
-            if (!r) return;
-            var name = String(r.name || r.distributorName || r.distributor || "").trim();
-            var code = String(r.code || r.customerCode || "").trim();
-            if (name) {
-              list.push({ code: code, name: name });
-            }
-          });
-        }
-      }
-    } catch (e) {}
-
-    if (!list.length) {
-      try {
-        var rawNames = localStorage.getItem(DIST_DROPDOWN_KEY);
-        if (rawNames) {
-          var names = JSON.parse(rawNames);
-          if (Array.isArray(names)) {
-            names.forEach(function (n) {
-              var s = String(n || "").trim();
-              if (s) list.push({ code: "", name: s });
-            });
-          }
-        }
-      } catch (e) {}
-    }
-
-    // Deduplicate by name (case-insensitive) while preserving order
-    var seen = {};
-    var unique = [];
-    list.forEach(function (item) {
-      var k = item.name.toLowerCase();
-      if (!seen[k]) {
-        seen[k] = true;
-        unique.push(item);
-      }
-    });
-    return unique;
-  }
-
-  function syncReturnDistributorDropdown(force) {
-    var sel = document.getElementById("retDistributorSelect");
-    if (!sel) return;
-    var list = readMasterDistributors();
-    var sig = JSON.stringify(list);
-    if (!force && sig === LAST_SIG && sel.options.length > 1) return;
-    LAST_SIG = sig;
-
-    var prevVal = sel.value;
-    var html = ['<option value="">-- Select Distributor --</option>'];
-    list.forEach(function (item) {
-      var label = item.code ? (item.name + " (" + item.code + ")") : item.name;
-      html.push('<option value="' + esc(item.name) + '">' + esc(label) + '</option>');
-    });
-    sel.innerHTML = html.join("");
-
-    if (prevVal && Array.from(sel.options).some(function (o) { return o.value === prevVal; })) {
-      sel.value = prevVal;
-    } else if (list.length === 1 && !prevVal) {
-      sel.value = list[0].name;
-    }
-
-    // Keep legacy dropdown key in sync too
-    try {
-      localStorage.setItem(DIST_DROPDOWN_KEY, JSON.stringify(list.map(function (x) { return x.name; })));
-    } catch (e) {}
-  }
-
-  // Intercept localStorage.setItem so any add/edit/delete in Distributor Master updates Return Goods dropdown immediately
-  var origSetItem = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = function (key, value) {
-    origSetItem(key, value);
-    if (key === DIST_MASTER_KEY || key === DIST_DROPDOWN_KEY) {
-      setTimeout(function () { syncReturnDistributorDropdown(true); }, 0);
-    }
-  };
-
-  // Cross-tab updates
-  window.addEventListener("storage", function (e) {
-    if (!e || e.key === DIST_MASTER_KEY || e.key === DIST_DROPDOWN_KEY) {
-      syncReturnDistributorDropdown(true);
-    }
-  });
-
-  // Also refresh whenever Return button or 1. Add tab is clicked
-  document.addEventListener("click", function (e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-    if (t.closest("#rtBtnReturnGoods") || t.closest("#btnRetTabAdd") || t.closest("#rtBtnDistSave") || t.closest("button[data-dist-del]")) {
-      setTimeout(function () { syncReturnDistributorDropdown(true); }, 60);
-    }
-  }, true);
-
-  // Watch DOM mutations in case Return Goods form mounts dynamically
-  var obs = new MutationObserver(function () {
-    if (document.getElementById("retDistributorSelect")) {
-      syncReturnDistributorDropdown(false);
-    }
-  });
-  obs.observe(document.documentElement || document.body, { childList: true, subtree: true });
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { syncReturnDistributorDropdown(true); });
-  } else {
-    syncReturnDistributorDropdown(true);
-  }
-  setTimeout(function () { syncReturnDistributorDropdown(true); }, 400);
-})();
-
-</script>
-<style id="rtDistributorTableDesignCss">
-
-/* Distributor Master Polished Dark Table Design (v70) */
+/* v82 Clean Consolidated Styles */
 #rtDistMasterCrudWrap {
   background: linear-gradient(180deg, #0b1424 0%, #070e1a 100%) !important;
   border: 1px solid #22344f !important;
@@ -3426,9 +2993,6 @@ aside a, aside button,
   border-bottom: 1px solid #2a4163;
   white-space: nowrap;
 }
-#rtDistMasterTable tbody tr {
-  transition: background-color 0.14s ease;
-}
 #rtDistMasterTable tbody tr:nth-child(even) {
   background: rgba(15, 29, 51, 0.42);
 }
@@ -3440,11 +3004,6 @@ aside a, aside button,
   border-bottom: 1px solid #16243a;
   vertical-align: middle;
   color: #cbd5e1;
-}
-#rtDistMasterTable tbody td:first-child {
-  font-weight: 700;
-  color: #f8fafc;
-  white-space: nowrap;
 }
 .rt-dist-code-pill {
   display: inline-block;
@@ -3481,9 +3040,6 @@ aside a, aside button,
   font-weight: 600;
   cursor: pointer;
 }
-.rt-dist-btn-edit:hover {
-  background: #2563eb;
-}
 .rt-dist-btn-del {
   padding: 5px 10px;
   border-radius: 6px;
@@ -3494,1841 +3050,18 @@ aside a, aside button,
   font-weight: 600;
   cursor: pointer;
 }
-.rt-dist-btn-del:hover {
-  background: #b91c1c;
-}
-
-</style>
-<script id="rtDistributorTableDesignV70">
-
-;(function () {
-  if (window.__rtDistributorTableDesignV70) return;
-  window.__rtDistributorTableDesignV70 = true;
-
-  var DIST_MASTER_KEY = "rt_c9_distributor_master_v1";
-
-  function esc(v) {
-    return String(v == null ? "" : v)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function readRows() {
-    try {
-      var raw = localStorage.getItem(DIST_MASTER_KEY);
-      if (raw) {
-        var arr = JSON.parse(raw);
-        if (Array.isArray(arr)) return arr;
-      }
-    } catch (e) {}
-    return [
-      { code: "CUST-001", name: "Apex Distributors", city: "Jaipur", address: "MI Road, Sector 4", mobile: "9829011122", email: "apex@example.com" },
-      { code: "CUST-002", name: "Bharat Pharma & FMCG", city: "Udaipur", address: "Hiran Magri, Phase 2", mobile: "9829033344", email: "bharat@example.com" }
-    ];
-  }
-
-  function upgradeTableStructure() {
-    var tbody = document.getElementById("rtDistMasterTbody");
-    if (!tbody) return;
-    var table = tbody.closest("table");
-    if (!table) return;
-    table.id = "rtDistMasterTable";
-
-    var wrap = table.parentElement;
-    if (wrap && wrap.id !== "rtDistMasterTableWrap") {
-      wrap.id = "rtDistMasterTableWrap";
-    }
-
-    var q = ((document.getElementById("rtDistSearch") || {}).value || "").trim().toLowerCase();
-    var list = readRows();
-    var filtered = list.filter(function (r) {
-      if (!q) return true;
-      return (
-        String(r.code || "").toLowerCase().indexOf(q) !== -1 ||
-        String(r.name || "").toLowerCase().indexOf(q) !== -1 ||
-        String(r.city || "").toLowerCase().indexOf(q) !== -1 ||
-        String(r.address || "").toLowerCase().indexOf(q) !== -1 ||
-        String(r.mobile || "").toLowerCase().indexOf(q) !== -1 ||
-        String(r.email || "").toLowerCase().indexOf(q) !== -1
-      );
-    });
-
-    var countBadge = document.getElementById("rtDistCountBadge");
-    var crudWrap = document.getElementById("rtDistMasterCrudWrap");
-    if (crudWrap && !countBadge) {
-      var headerRow = crudWrap.firstElementChild;
-      if (headerRow) {
-        countBadge = document.createElement("span");
-        countBadge.id = "rtDistCountBadge";
-        countBadge.style.cssText =
-          "padding:3px 10px;border-radius:999px;background:#0f1e36;border:1px solid #25436e;color:#93c5fd;font-size:11px;font-weight:700;";
-        var leftGroup = headerRow.firstElementChild;
-        if (leftGroup) leftGroup.appendChild(countBadge);
-      }
-    }
-    if (countBadge) countBadge.textContent = filtered.length + " Distributors";
-
-    if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:22px;">Koi Distributor record nahi mila.</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = filtered.map(function (r) {
-      var realIdx = list.indexOf(r);
-      return (
-        '<tr>' +
-          '<td><span class="rt-dist-code-pill">' + esc(r.code || "-") + '</span></td>' +
-          '<td style="color:#f8fafc;font-weight:600;">' + esc(r.name || "-") + '</td>' +
-          '<td><span class="rt-dist-city-pill">' + esc(r.city || "-") + '</span></td>' +
-          '<td>' + esc(r.address || "-") + '</td>' +
-          '<td style="white-space:nowrap;">' + esc(r.mobile || "-") + '</td>' +
-          '<td>' + esc(r.email || "-") + '</td>' +
-          '<td>' +
-            '<div class="rt-dist-actions">' +
-              '<button type="button" class="rt-dist-btn-edit" data-dist-edit="' + realIdx + '">Edit</button>' +
-              '<button type="button" class="rt-dist-btn-del" data-dist-del="' + realIdx + '">Delete</button>' +
-            '</div>' +
-          '</td>' +
-        '</tr>'
-      );
-    }).join("");
-  }
-
-  document.addEventListener("click", function (e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-    if (t.closest("#rtBtnDistSave") || t.closest("button[data-dist-del]") || t.closest('[data-report-target="6"]')) {
-      setTimeout(upgradeTableStructure, 80);
-    }
-  }, true);
-
-  document.addEventListener("input", function (e) {
-    if (e.target && e.target.id === "rtDistSearch") {
-      setTimeout(upgradeTableStructure, 20);
-    }
-  }, true);
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { setTimeout(upgradeTableStructure, 300); });
-  } else {
-    setTimeout(upgradeTableStructure, 300);
-  }
-  setTimeout(upgradeTableStructure, 900);
-})();
-
-</script>
-<script id="rtReturnDnQtyAmtV71">
-
-;(function () {
-  if (window.__rtReturnDnQtyAmtV71) return;
-  window.__rtReturnDnQtyAmtV71 = true;
-
-  var LOG_KEY = "rt_c9_return_log_v2";
-
-  function esc(v) {
-    return String(v == null ? "" : v)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function recalcTotals() {
-    var totalAmt = 0;
-    var totalQty = 0;
-    document.querySelectorAll("#retDebitNotesList .ret-dn-row").forEach(function (row) {
-      var qEl = row.querySelector(".ret-dn-qty");
-      var aEl = row.querySelector(".ret-dn-amt");
-      totalQty += Number(qEl && qEl.value) || 0;
-      totalAmt += Number(aEl && aEl.value) || 0;
-    });
-    var amtEl = document.getElementById("retTotalDebitAmount");
-    if (amtEl) amtEl.textContent = totalAmt.toFixed(2);
-    var qtyEl = document.getElementById("retTotalDebitQty");
-    if (qtyEl) qtyEl.textContent = String(totalQty);
-    return { totalQty: totalQty, totalAmt: totalAmt };
-  }
-
-  function makeDnRowHtml(dnNo, qty, amt) {
-    return (
-      '<input type="text" class="ret-dn-no" placeholder="Debit Note No (e.g. DN-001)" value="' + esc(dnNo || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-      '<input type="number" step="1" min="0" class="ret-dn-qty" placeholder="Qty" value="' + esc(qty || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-      '<input type="number" step="0.01" min="0" class="ret-dn-amt" placeholder="Amount" value="' + esc(amt || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-      '<button type="button" class="ret-dn-remove" title="Remove" style="padding:8px 10px;border-radius:8px;border:1px solid #7f1d1d;background:#450a0a;color:#fecaca;font-size:12px;font-weight:700;cursor:pointer;">✕</button>'
-    );
-  }
-
-  function upgradeExistingRows() {
-    var list = document.getElementById("retDebitNotesList");
-    if (!list) return;
-
-    var header = document.getElementById("retDnHeaderRow");
-    if (!header) {
-      header = document.createElement("div");
-      header.id = "retDnHeaderRow";
-      header.style.cssText = "display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;padding:0 2px;font-size:11px;font-weight:700;color:#93c5fd;text-transform:uppercase;letter-spacing:0.03em;";
-      header.innerHTML = '<span>Debit Note No</span><span>Qty</span><span>Amount</span><span style="width:34px;"></span>';
-      list.parentNode.insertBefore(header, list);
-    }
-
-    var totalsBar = document.getElementById("retDnTotalsBar");
-    if (!totalsBar) {
-      var amtEl = document.getElementById("retTotalDebitAmount");
-      var parent = amtEl ? amtEl.closest("div") : null;
-      if (parent) {
-        parent.id = "retDnTotalsBar";
-        parent.innerHTML =
-          '<span>Total Debit Note Qty: <strong id="retTotalDebitQty" style="color:#4ade80;">0</strong></span>' +
-          '<span>Total Debit Note Amount: <strong id="retTotalDebitAmount" style="color:#38bdf8;">0.00</strong></span>';
-      }
-    }
-
-    list.querySelectorAll(".ret-dn-row").forEach(function (row) {
-      row.style.cssText = "display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;align-items:center;";
-      if (!row.querySelector(".ret-dn-qty")) {
-        var noVal = (row.querySelector(".ret-dn-no") || {}).value || "";
-        var amtVal = (row.querySelector(".ret-dn-amt") || {}).value || "";
-        row.innerHTML = makeDnRowHtml(noVal, "", amtVal);
-      }
-    });
-
-    recalcTotals();
-  }
-
-  function appendNewDnRow() {
-    var list = document.getElementById("retDebitNotesList");
-    if (!list) return;
-    upgradeExistingRows();
-    var row = document.createElement("div");
-    row.className = "ret-dn-row";
-    row.style.cssText = "display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;align-items:center;";
-    row.innerHTML = makeDnRowHtml("", "", "");
-    list.appendChild(row);
-    recalcTotals();
-  }
-
-  function collectDnRows() {
-    var rows = [];
-    document.querySelectorAll("#retDebitNotesList .ret-dn-row").forEach(function (row, idx) {
-      var no = ((row.querySelector(".ret-dn-no") || {}).value || "").trim();
-      var qty = Number((row.querySelector(".ret-dn-qty") || {}).value) || 0;
-      var amt = Number((row.querySelector(".ret-dn-amt") || {}).value) || 0;
-      if (no || qty > 0 || amt > 0) {
-        rows.push({ debitNoteNo: no || ("DN-" + (idx + 1)), qty: qty, amount: amt });
-      }
-    });
-    return rows;
-  }
-
-  // Intercept #btnAddDebitNoteRow in capture phase so new rows always have Debit Note No -> Qty -> Amount
-  document.addEventListener("click", function (e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-    if (t.closest("#btnAddDebitNoteRow")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      appendNewDnRow();
-      return;
-    }
-    if (t.closest("#btnSubmitReturnHeader")) {
-      var rows = collectDnRows();
-      var totals = recalcTotals();
-      var qtyInp = document.getElementById("retQty");
-      if (qtyInp && totals.totalQty > 0 && (!Number(qtyInp.value) || Number(qtyInp.value) === 1)) {
-        qtyInp.value = String(totals.totalQty);
-      }
-      var summary = document.getElementById("retActiveSummary");
-      if (summary && rows.length) {
-        var dnSummary = rows.map(function (r) {
-          return r.debitNoteNo + " (Qty: " + r.qty + ", ₹" + r.amount.toFixed(2) + ")";
-        }).join(", ");
-        setTimeout(function () {
-          if (summary) summary.textContent += " | DN: " + dnSummary;
-        }, 20);
-      }
-    }
-    if (t.closest("#btnFinishReturnBatch")) {
-      var rowsSave = collectDnRows();
-      var totalsSave = recalcTotals();
-      setTimeout(function () {
-        try {
-          var logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
-          if (Array.isArray(logs) && logs.length) {
-            var last = logs[logs.length - 1];
-            last.debitNotes = rowsSave;
-            last.totalDebitQty = totalsSave.totalQty;
-            last.totalDebitAmount = totalsSave.totalAmt;
-            localStorage.setItem(LOG_KEY, JSON.stringify(logs));
-          }
-        } catch (err) {}
-      }, 30);
-    }
-  }, true);
-
-  document.addEventListener("input", function (e) {
-    var t = e.target;
-    if (t && t.classList && (t.classList.contains("ret-dn-qty") || t.classList.contains("ret-dn-amt"))) {
-      recalcTotals();
-    }
-  }, true);
-
-  var obs = new MutationObserver(function () {
-    if (document.getElementById("retDebitNotesList")) {
-      upgradeExistingRows();
-    }
-  });
-  obs.observe(document.documentElement || document.body, { childList: true, subtree: true });
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { setTimeout(upgradeExistingRows, 200); });
-  } else {
-    setTimeout(upgradeExistingRows, 200);
-  }
-  setTimeout(upgradeExistingRows, 700);
-})();
-
-</script>
-<script id="rtReturnFixV72">
-
-;(function () {
-  if (window.__rtReturnFixV72) return;
-  window.__rtReturnFixV72 = true;
-
-  var LOG_KEY = "rt_c9_return_log_v2";
-  var DIST_MASTER_KEY = "rt_c9_distributor_master_v1";
-  var DIST_DROPDOWN_KEY = "rt_c9_distributors_v1";
-  var EAN_KEY = "rt_ean_master_v2";
-
-  var state = {
-    mode: "add", // "add" | "report"
-    batch: null,
-    items: []
-  };
-
-  function esc(v) {
-    return String(v == null ? "" : v)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function loadLogs() {
-    try {
-      var raw = localStorage.getItem(LOG_KEY);
-      var arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
-    } catch (e) { return []; }
-  }
-
-  function saveLogs(arr) {
-    try { localStorage.setItem(LOG_KEY, JSON.stringify(arr)); } catch (e) {}
-  }
-
-  function loadDistributors() {
-    var out = [];
-    try {
-      var raw = localStorage.getItem(DIST_MASTER_KEY);
-      if (raw) {
-        var arr = JSON.parse(raw);
-        if (Array.isArray(arr)) {
-          arr.forEach(function (r) {
-            if (!r) return;
-            var name = String(r.name || r.distributorName || r.distributor || "").trim();
-            var code = String(r.code || r.customerCode || "").trim();
-            if (name) out.push({ code: code, name: name });
-          });
-        }
-      }
-    } catch (e) {}
-    if (!out.length) {
-      try {
-        var raw2 = localStorage.getItem(DIST_DROPDOWN_KEY);
-        var arr2 = raw2 ? JSON.parse(raw2) : [];
-        if (Array.isArray(arr2)) {
-          arr2.forEach(function (n) {
-            var s = String(n || "").trim();
-            if (s) out.push({ code: "", name: s });
-          });
-        }
-      } catch (e) {}
-    }
-    var seen = {}, uniq = [];
-    out.forEach(function (x) {
-      var k = x.name.toLowerCase();
-      if (!seen[k]) { seen[k] = true; uniq.push(x); }
-    });
-    return uniq;
-  }
-
-  function lookupMat(ean) {
-    var t = String(ean || "").trim();
-    try {
-      var raw = localStorage.getItem(EAN_KEY);
-      if (raw) {
-        var rows = JSON.parse(raw);
-        if (Array.isArray(rows)) {
-          var hit = rows.find(function (r) {
-            return String(r.ean || "").trim() === t || String(r.code || "").toUpperCase() === t.toUpperCase();
-          });
-          if (hit) return { code: hit.code || ("MAT-" + t.slice(-4)), desc: hit.desc || "Master Material", uom: hit.uom || "PCS" };
-        }
-      }
-    } catch (e) {}
-    return { code: "MAT-" + (t.slice(-4) || "0000"), desc: "Returned Item", uom: "PCS" };
-  }
-
-  function ensureOverlayAndPanel() {
-    var ov = document.getElementById("rtReturnGoodsOverlay");
-    if (!ov) {
-      ov = document.createElement("div");
-      ov.id = "rtReturnGoodsOverlay";
-      document.body.appendChild(ov);
-    }
-    ov.style.cssText =
-      "position:fixed;top:56px;left:62px;right:0;bottom:0;z-index:9990;background:#050a12;overflow:auto;padding:12px 16px;display:block;pointer-events:auto;";
-    ov.setAttribute("aria-modal", "true");
-
-    var panel = document.getElementById("returnGoodsPanel");
-    if (!panel) {
-      panel = document.createElement("section");
-      panel.id = "returnGoodsPanel";
-      panel.className = "c9-panel";
-      ov.appendChild(panel);
-    } else if (panel.parentElement !== ov) {
-      ov.appendChild(panel);
-    }
-
-    panel.classList.remove("c9-hidden", "hidden");
-    panel.style.cssText =
-      "padding:18px 20px;display:flex;flex-direction:column;gap:14px;background:#070e1a;border:1px solid #1e2d45;border-radius:12px;min-height:460px;position:relative;z-index:2;";
-
-    // Always ensure clean header + 2 buttons + isolated Add & Report containers
-    var header = panel.firstElementChild;
-    var tabAdd = document.getElementById("btnRetTabAdd");
-    var tabRep = document.getElementById("btnRetTabReport");
-    if (!tabAdd || !tabRep) {
-      panel.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #1e2d45;padding-bottom:12px;">' +
-          '<strong style="font-size:16px;color:#f8fafc;">Return Goods</strong>' +
-          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-            '<button id="btnRetTabAdd" class="c9-btn ok" type="button">1. Add</button>' +
-            '<button id="btnRetTabReport" class="c9-btn" type="button">2. Report</button>' +
-          '</div>' +
-        '</div>' +
-        '<div id="retAddView" style="display:block;min-height:220px;position:relative;z-index:2;background:#070e1a;"></div>' +
-        '<div id="retReportView" style="display:none;min-height:260px;position:relative;z-index:2;background:#070e1a;"></div>';
-    } else {
-      var addV = document.getElementById("retAddView");
-      var repV = document.getElementById("retReportView");
-      if (!addV) {
-        addV = document.createElement("div");
-        addV.id = "retAddView";
-        panel.appendChild(addV);
-      }
-      if (!repV) {
-        repV = document.createElement("div");
-        repV.id = "retReportView";
-        panel.appendChild(repV);
-      }
-    }
-
-    // Hide dashboard background containers while Return Goods is active
-    var dashSelectors = [
-      "#kpiStrip", "#zoneTablesContainer", "#emptyRacksBody", "#ordersDropZone",
-      "#grnPanel", "#dispatchPanel", "#rtReturnGoodsPlaceholder",
-      ".dashboard-main", "#dashboardView"
-    ];
-    dashSelectors.forEach(function (sel) {
-      document.querySelectorAll(sel).forEach(function (el) {
-        if (el === panel || el === ov || el.contains(panel) || panel.contains(el)) return;
-        if (!el.hasAttribute("data-rt-v72-disp")) {
-          el.setAttribute("data-rt-v72-disp", el.style.display || "");
-        }
-        el.style.display = "none";
-      });
-    });
-
-    return panel;
-  }
-
-  function dnRowHtml(dnNo, qty, amt) {
-    return (
-      '<input type="text" class="ret-dn-no" placeholder="Debit Note No (e.g. DN-001)" value="' + esc(dnNo || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-      '<input type="number" step="1" min="0" class="ret-dn-qty" placeholder="Qty" value="' + esc(qty || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-      '<input type="number" step="0.01" min="0" class="ret-dn-amt" placeholder="Amount" value="' + esc(amt || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-      '<button type="button" class="ret-dn-remove" title="Remove" style="padding:8px 10px;border-radius:8px;border:1px solid #7f1d1d;background:#450a0a;color:#fecaca;font-size:12px;font-weight:700;cursor:pointer;">✕</button>'
-    );
-  }
-
-  function recalcDnTotals() {
-    var totalQty = 0, totalAmt = 0;
-    document.querySelectorAll("#retDebitNotesList .ret-dn-row").forEach(function (row) {
-      totalQty += Number((row.querySelector(".ret-dn-qty") || {}).value) || 0;
-      totalAmt += Number((row.querySelector(".ret-dn-amt") || {}).value) || 0;
-    });
-    var qEl = document.getElementById("retTotalDebitQty");
-    var aEl = document.getElementById("retTotalDebitAmount");
-    if (qEl) qEl.textContent = String(totalQty);
-    if (aEl) aEl.textContent = totalAmt.toFixed(2);
-    return { totalQty: totalQty, totalAmt: totalAmt };
-  }
-
-  function collectDnRows() {
-    var out = [];
-    document.querySelectorAll("#retDebitNotesList .ret-dn-row").forEach(function (row, idx) {
-      var no = ((row.querySelector(".ret-dn-no") || {}).value || "").trim();
-      var qty = Number((row.querySelector(".ret-dn-qty") || {}).value) || 0;
-      var amt = Number((row.querySelector(".ret-dn-amt") || {}).value) || 0;
-      if (no || qty > 0 || amt > 0) {
-        out.push({ debitNoteNo: no || ("DN-" + (idx + 1)), qty: qty, amount: amt });
-      }
-    });
-    return out;
-  }
-
-  function renderScanned() {
-    var tb = document.getElementById("retScannedTbody");
-    if (!tb) return;
-    if (!state.items.length) {
-      tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:14px;">Abhi koi EAN scan nahi hua.</td></tr>';
-      return;
-    }
-    tb.innerHTML = state.items.map(function (it, i) {
-      return (
-        '<tr>' +
-          '<td>' + (i + 1) + '</td>' +
-          '<td><strong>' + esc(it.ean) + '</strong></td>' +
-          '<td>' + esc(it.code) + '</td>' +
-          '<td>' + esc(it.desc) + '</td>' +
-          '<td><strong>' + esc(it.scannedQty) + '</strong></td>' +
-          '<td><button type="button" data-ret-del-ean="' + i + '" style="padding:3px 8px;border-radius:6px;border:1px solid #dc2626;background:#991b1b;color:#fff;font-size:11px;cursor:pointer;">Remove</button></td>' +
-        '</tr>'
-      );
-    }).join("");
-  }
-
-  function mountAddForm() {
-    var addView = document.getElementById("retAddView");
-    if (!addView) return;
-    if (document.getElementById("retAddFormWrap")) {
-      refreshDistributorSelect();
-      return;
-    }
-    var dists = loadDistributors();
-    var opts = ['<option value="">-- Select Distributor --</option>'].concat(
-      dists.map(function (d) {
-        return '<option value="' + esc(d.name) + '">' + esc(d.name + (d.code ? " (" + d.code + ")" : "")) + '</option>';
-      })
-    ).join("");
-
-    addView.innerHTML =
-      '<div id="retAddFormWrap" style="display:flex;flex-direction:column;gap:14px;">' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:14px;">' +
-          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">1. Distributor Name' +
-            '<select id="retDistributorSelect" class="c9-select" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;">' + opts + '</select>' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">2. LR No' +
-            '<input id="retLrNo" type="text" placeholder="Enter LR Number" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">3. Transport Name' +
-            '<input id="retTransportName" type="text" placeholder="Enter Transport Name" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">6. Qty' +
-            '<input id="retQty" type="number" min="1" step="1" value="1" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-          '</label>' +
-        '</div>' +
-        '<div style="background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-            '<strong style="font-size:13px;color:#f8fafc;">4 & 5. Debit Note No, Qty & Amount (Multiple allowed)</strong>' +
-            '<button id="btnAddDebitNoteRow" type="button" class="c9-btn" style="padding:6px 12px;border-radius:8px;border:1px solid #3b82f6;background:#1d4ed8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Number</button>' +
-          '</div>' +
-          '<div id="retDnHeaderRow" style="display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;padding:0 2px;font-size:11px;font-weight:700;color:#93c5fd;text-transform:uppercase;">' +
-            '<span>Debit Note No</span><span>Qty</span><span>Amount</span><span style="width:34px;"></span>' +
-          '</div>' +
-          '<div id="retDebitNotesList" style="display:flex;flex-direction:column;gap:8px;">' +
-            '<div class="ret-dn-row" style="display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;align-items:center;">' + dnRowHtml("", "", "") + '</div>' +
-          '</div>' +
-          '<div id="retDnTotalsBar" style="display:flex;justify-content:flex-end;gap:18px;padding-top:6px;border-top:1px dashed #26354d;font-size:13px;color:#e2e8f0;">' +
-            '<span>Total Debit Note Qty: <strong id="retTotalDebitQty" style="color:#4ade80;">0</strong></span>' +
-            '<span>Total Debit Note Amount: <strong id="retTotalDebitAmount" style="color:#38bdf8;">0.00</strong></span>' +
-          '</div>' +
-        '</div>' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
-          '<span id="retFormMsg" style="font-size:12px;color:#94a3b8;">Details fill karke Submit dabayein — uske baad Barcode/Camera Scanner open hoga.</span>' +
-          '<button id="btnSubmitReturnHeader" type="button" class="c9-btn ok" style="padding:9px 20px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Submit</button>' +
-        '</div>' +
-        '<div id="retScannerSection" style="display:none;flex-direction:column;gap:12px;background:#09111e;border:1px solid #2563eb;border-radius:12px;padding:16px;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-            '<div><strong style="font-size:14px;color:#f8fafc;">Barcode / Mobile Camera Scanner</strong><div id="retActiveSummary" style="font-size:12px;color:#93c5fd;margin-top:2px;"></div></div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-              '<button id="btnToggleCameraScan" type="button" class="c9-btn" style="padding:6px 12px;border-radius:8px;border:1px solid #0ea5e9;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Start Camera Scan</button>' +
-              '<button id="btnStopCameraScan" type="button" class="c9-btn" style="padding:6px 12px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:600;cursor:pointer;">Stop Camera</button>' +
-            '</div>' +
-          '</div>' +
-          '<div id="retCameraViewportWrap" style="display:none;flex-direction:column;gap:8px;background:#040811;border:1px solid #1e2d45;border-radius:10px;padding:10px;">' +
-            '<div id="retQrReader" style="width:100%;max-width:460px;margin:0 auto;"></div>' +
-            '<video id="retNativeVideo" autoplay playsinline muted style="display:none;width:100%;max-width:460px;margin:0 auto;border-radius:8px;border:1px solid #334155;"></video>' +
-            '<div id="retCameraStatus" style="font-size:12px;color:#94a3b8;text-align:center;">Camera ready</div>' +
-          '</div>' +
-          '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">' +
-            '<input id="retManualEanInput" type="text" placeholder="Manual EAN Number feed karein / Scanner input" style="flex:1;min-width:240px;padding:9px 12px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-            '<button id="btnAddManualEan" type="button" class="c9-btn ok" style="padding:9px 16px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Add EAN</button>' +
-            '<button id="btnFinishReturnBatch" type="button" class="c9-btn" style="padding:9px 16px;border-radius:8px;border:1px solid #3b82f6;background:#2563eb;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Save Return to Report</button>' +
-          '</div>' +
-          '<div class="c9-table-wrap" style="overflow:auto;">' +
-            '<table class="c9-table" style="width:100%;border-collapse:collapse;font-size:12px;">' +
-              '<thead><tr><th>#</th><th>EAN Number</th><th>Material Code</th><th>Description</th><th>Scanned Qty</th><th>Action</th></tr></thead>' +
-              '<tbody id="retScannedTbody"><tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:14px;">Abhi koi EAN scan nahi hua.</td></tr></tbody>' +
-            '</table>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-    renderScanned();
-  }
-
-  function refreshDistributorSelect() {
-    var sel = document.getElementById("retDistributorSelect");
-    if (!sel) return;
-    var cur = sel.value;
-    var dists = loadDistributors();
-    var opts = ['<option value="">-- Select Distributor --</option>'].concat(
-      dists.map(function (d) {
-        return '<option value="' + esc(d.name) + '">' + esc(d.name + (d.code ? " (" + d.code + ")" : "")) + '</option>';
-      })
-    );
-    sel.innerHTML = opts.join("");
-    if (cur && Array.from(sel.options).some(function (o) { return o.value === cur; })) sel.value = cur;
-  }
-
-  function renderReportView() {
-    var rep = document.getElementById("retReportView");
-    if (!rep) return;
-    var logs = loadLogs();
-    if (!logs.length) {
-      rep.innerHTML =
-        '<div style="padding:22px;color:#94a3b8;text-align:center;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;font-size:13px;">' +
-          'Abhi koi Return Goods report record save nahi hua.' +
-        '</div>';
-      return;
-    }
-    var rows = logs.slice().reverse().map(function (entry, i) {
-      var dnText = (entry.debitNotes || []).map(function (d) {
-        return (d.debitNoteNo || "DN") + " (Qty: " + (Number(d.qty) || 0) + ", ₹" + (Number(d.amount) || 0).toFixed(2) + ")";
-      }).join(", ");
-      var eans = (entry.scannedItems || []).map(function (s) {
-        return (s.ean || "") + " ×" + (s.scannedQty || 0);
-      }).join(", ");
-      return (
-        '<tr>' +
-          '<td>' + (i + 1) + '</td>' +
-          '<td>' + esc(entry.date || "") + '</td>' +
-          '<td><strong>' + esc(entry.distributor || "") + '</strong></td>' +
-          '<td>' + esc(entry.lrNo || "-") + '</td>' +
-          '<td>' + esc(entry.transportName || "-") + '</td>' +
-          '<td>' + esc(dnText || "-") + '</td>' +
-          '<td><strong>' + esc(entry.totalDebitQty != null ? entry.totalDebitQty : (entry.qty || 0)) + '</strong></td>' +
-          '<td><strong>₹' + (Number(entry.totalDebitAmount) || 0).toFixed(2) + '</strong></td>' +
-          '<td>' + esc(eans || "-") + '</td>' +
-        '</tr>'
-      );
-    }).join("");
-
-    rep.innerHTML =
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">' +
-        '<strong style="font-size:14px;color:#f8fafc;">Return Goods Report</strong>' +
-        '<span style="font-size:12px;color:#93c5fd;background:#0f1e36;border:1px solid #25436e;padding:3px 10px;border-radius:999px;">' + logs.length + ' Records</span>' +
-      '</div>' +
-      '<div class="c9-table-wrap" style="overflow:auto;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:10px;">' +
-        '<table class="c9-table" style="width:100%;border-collapse:collapse;font-size:12px;">' +
-          '<thead><tr><th>#</th><th>Date</th><th>Distributor</th><th>LR No</th><th>Transport</th><th>Debit Notes</th><th>Total Qty</th><th>Total Amount</th><th>Scanned EANs</th></tr></thead>' +
-          '<tbody>' + rows + '</tbody>' +
-        '</table>' +
-      '</div>';
-  }
-
-  function applyMode(mode) {
-    state.mode = mode === "report" ? "report" : "add";
-    ensureOverlayAndPanel();
-    var addV = document.getElementById("retAddView");
-    var repV = document.getElementById("retReportView");
-    var tabAdd = document.getElementById("btnRetTabAdd");
-    var tabRep = document.getElementById("btnRetTabReport");
-
-    if (state.mode === "report") {
-      if (addV) { addV.style.display = "none"; addV.innerHTML = addV.innerHTML; }
-      if (repV) { repV.style.display = "block"; renderReportView(); }
-      if (tabRep) { tabRep.className = "c9-btn ok"; tabRep.setAttribute("aria-pressed", "true"); }
-      if (tabAdd) { tabAdd.className = "c9-btn"; tabAdd.setAttribute("aria-pressed", "false"); }
-    } else {
-      mountAddForm();
-      if (repV) { repV.style.display = "none"; }
-      if (addV) { addV.style.display = "block"; }
-      if (tabAdd) { tabAdd.className = "c9-btn ok"; tabAdd.setAttribute("aria-pressed", "true"); }
-      if (tabRep) { tabRep.className = "c9-btn"; tabRep.setAttribute("aria-pressed", "false"); }
-    }
-  }
-
-  document.addEventListener("click", function (e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-
-    if (t.closest("#rtBtnReturnGoods")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      applyMode(state.mode || "add");
-      return;
-    }
-    if (t.closest("#btnRetTabAdd")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      applyMode("add");
-      return;
-    }
-    if (t.closest("#btnRetTabReport")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      applyMode("report");
-      return;
-    }
-    if (t.closest("#btnAddDebitNoteRow")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      var list = document.getElementById("retDebitNotesList");
-      if (list) {
-        var r = document.createElement("div");
-        r.className = "ret-dn-row";
-        r.style.cssText = "display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;align-items:center;";
-        r.innerHTML = dnRowHtml("", "", "");
-        list.appendChild(r);
-        recalcDnTotals();
-      }
-      return;
-    }
-    var rm = t.closest(".ret-dn-remove");
-    if (rm) {
-      var list2 = document.getElementById("retDebitNotesList");
-      var row2 = rm.closest(".ret-dn-row");
-      if (list2 && row2 && list2.querySelectorAll(".ret-dn-row").length > 1) {
-        row2.remove();
-        recalcDnTotals();
-      }
-      return;
-    }
-    if (t.closest("#btnSubmitReturnHeader")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      var dist = (document.getElementById("retDistributorSelect") || {}).value || "";
-      var lrNo = ((document.getElementById("retLrNo") || {}).value || "").trim();
-      var transport = ((document.getElementById("retTransportName") || {}).value || "").trim();
-      var qty = Number((document.getElementById("retQty") || {}).value) || 0;
-      var dns = collectDnRows();
-      var totals = recalcDnTotals();
-      var msg = document.getElementById("retFormMsg");
-      if (!dist) {
-        if (msg) { msg.textContent = "Kripya Distributor Name select karein."; msg.style.color = "#f87171"; }
-        return;
-      }
-      if (qty <= 0 && totals.totalQty <= 0) {
-        if (msg) { msg.textContent = "Qty 1 ya usse zyada honi chahiye."; msg.style.color = "#f87171"; }
-        return;
-      }
-      state.batch = {
-        date: new Date().toISOString().slice(0, 10),
-        distributor: dist,
-        lrNo: lrNo,
-        transportName: transport,
-        qty: qty || totals.totalQty,
-        debitNotes: dns,
-        totalDebitQty: totals.totalQty,
-        totalDebitAmount: totals.totalAmt
-      };
-      var sec = document.getElementById("retScannerSection");
-      var sum = document.getElementById("retActiveSummary");
-      if (sec) sec.style.display = "flex";
-      if (sum) {
-        sum.textContent = dist + " | LR: " + (lrNo || "-") + " | Transport: " + (transport || "-") +
-          " | Qty: " + state.batch.qty + " | DN Qty: " + totals.totalQty + " | DN Amt: ₹" + totals.totalAmt.toFixed(2);
-      }
-      if (msg) { msg.textContent = "Submitted! Ab Barcode/Camera Scanner ya Manual EAN box se scan karein."; msg.style.color = "#4ade80"; }
-      var inp = document.getElementById("retManualEanInput");
-      if (inp) inp.focus();
-      return;
-    }
-    if (t.closest("#btnAddManualEan")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      if (!state.batch) { alert("Pehle Submit button par click karein."); return; }
-      var inp = document.getElementById("retManualEanInput");
-      var val = (inp ? inp.value : "").trim();
-      if (!val) return;
-      var ex = state.items.find(function (x) { return x.ean === val; });
-      if (ex) ex.scannedQty += 1;
-      else {
-        var m = lookupMat(val);
-        state.items.push({ ean: val, code: m.code, desc: m.desc, uom: m.uom, scannedQty: 1 });
-      }
-      if (inp) { inp.value = ""; inp.focus(); }
-      renderScanned();
-      return;
-    }
-    var delEan = t.closest("button[data-ret-del-ean]");
-    if (delEan) {
-      state.items.splice(Number(delEan.getAttribute("data-ret-del-ean")), 1);
-      renderScanned();
-      return;
-    }
-    if (t.closest("#btnFinishReturnBatch")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      if (!state.batch) return;
-      var logs = loadLogs();
-      logs.push({
-        date: state.batch.date,
-        distributor: state.batch.distributor,
-        lrNo: state.batch.lrNo,
-        transportName: state.batch.transportName,
-        qty: state.batch.qty,
-        debitNotes: state.batch.debitNotes,
-        totalDebitQty: state.batch.totalDebitQty,
-        totalDebitAmount: state.batch.totalDebitAmount,
-        scannedItems: state.items.slice()
-      });
-      saveLogs(logs);
-      state.batch = null;
-      state.items = [];
-      var wrap = document.getElementById("retAddFormWrap");
-      if (wrap) wrap.remove();
-      applyMode("report");
-      return;
-    }
-  }, true);
-
-  document.addEventListener("input", function (e) {
-    var t = e.target;
-    if (t && t.classList && (t.classList.contains("ret-dn-qty") || t.classList.contains("ret-dn-amt"))) {
-      recalcDnTotals();
-    }
-  }, true);
-
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && e.target && e.target.id === "retManualEanInput") {
-      e.preventDefault();
-      var btn = document.getElementById("btnAddManualEan");
-      if (btn) btn.click();
-    }
-  }, true);
-})();
-
-</script>
-<style id="rtReturnButtonsLoadFixCss">
-
-/* v73 Return Goods button & overlay load guarantees */
 #rtReturnGoodsOverlay,
 #rtReturnGoodsOverlay *,
 #returnGoodsPanel,
 #returnGoodsPanel * {
   pointer-events: auto !important;
 }
-#returnGoodsPanel button,
-#returnGoodsPanel [role="button"],
-#btnRetTabAdd,
-#btnRetTabReport,
-#btnAddDebitNoteRow,
-#btnSubmitReturnHeader,
-#btnAddManualEan,
-#btnFinishReturnBatch,
-#btnToggleCameraScan,
-#btnStopCameraScan {
-  position: relative !important;
-  z-index: 10 !important;
-  cursor: pointer !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-}
-
-</style>
-<script id="rtReturnButtonsLoadFixV73">
-
-;(function () {
-  if (window.__rtReturnButtonsLoadFixV73) return;
-  window.__rtReturnButtonsLoadFixV73 = true;
-
-  var LOG_KEY = "rt_c9_return_log_v2";
-  var DIST_MASTER_KEY = "rt_c9_distributor_master_v1";
-  var DIST_DROPDOWN_KEY = "rt_c9_distributors_v1";
-  var EAN_KEY = "rt_ean_master_v2";
-
-  var state = { mode: "add", batch: null, items: [] };
-
-  function esc(v) {
-    return String(v == null ? "" : v)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function loadLogs() {
-    try {
-      var r = localStorage.getItem(LOG_KEY);
-      var a = r ? JSON.parse(r) : [];
-      return Array.isArray(a) ? a : [];
-    } catch (e) { return []; }
-  }
-
-  function saveLogs(a) {
-    try { localStorage.setItem(LOG_KEY, JSON.stringify(a)); } catch (e) {}
-  }
-
-  function loadDistributors() {
-    var out = [];
-    try {
-      var r = localStorage.getItem(DIST_MASTER_KEY);
-      var a = r ? JSON.parse(r) : [];
-      if (Array.isArray(a)) {
-        a.forEach(function (x) {
-          if (!x) return;
-          var name = String(x.name || x.distributorName || x.distributor || "").trim();
-          var code = String(x.code || x.customerCode || "").trim();
-          if (name) out.push({ code: code, name: name });
-        });
-      }
-    } catch (e) {}
-    if (!out.length) {
-      try {
-        var r2 = localStorage.getItem(DIST_DROPDOWN_KEY);
-        var a2 = r2 ? JSON.parse(r2) : [];
-        if (Array.isArray(a2)) {
-          a2.forEach(function (n) {
-            var s = String(n || "").trim();
-            if (s) out.push({ code: "", name: s });
-          });
-        }
-      } catch (e) {}
-    }
-    var seen = {}, uniq = [];
-    out.forEach(function (x) {
-      var k = x.name.toLowerCase();
-      if (!seen[k]) { seen[k] = true; uniq.push(x); }
-    });
-    return uniq;
-  }
-
-  function lookupMat(ean) {
-    var t = String(ean || "").trim();
-    try {
-      var r = localStorage.getItem(EAN_KEY);
-      var rows = r ? JSON.parse(r) : [];
-      if (Array.isArray(rows)) {
-        var hit = rows.find(function (x) {
-          return String(x.ean || "").trim() === t || String(x.code || "").toUpperCase() === t.toUpperCase();
-        });
-        if (hit) return { code: hit.code || ("MAT-" + t.slice(-4)), desc: hit.desc || "Master Material", uom: hit.uom || "PCS" };
-      }
-    } catch (e) {}
-    return { code: "MAT-" + (t.slice(-4) || "0000"), desc: "Returned Item", uom: "PCS" };
-  }
-
-  function dnRowHtml(dnNo, qty, amt) {
-    return (
-      '<input type="text" class="ret-dn-no" placeholder="Debit Note No (e.g. DN-001)" value="' + esc(dnNo || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-      '<input type="number" step="1" min="0" class="ret-dn-qty" placeholder="Qty" value="' + esc(qty || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-      '<input type="number" step="0.01" min="0" class="ret-dn-amt" placeholder="Amount" value="' + esc(amt || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-      '<button type="button" class="ret-dn-remove" title="Remove" style="padding:8px 10px;border-radius:8px;border:1px solid #7f1d1d;background:#450a0a;color:#fecaca;font-size:12px;font-weight:700;cursor:pointer;">✕</button>'
-    );
-  }
-
-  function recalcDnTotals() {
-    var totalQty = 0, totalAmt = 0;
-    document.querySelectorAll("#retDebitNotesList .ret-dn-row").forEach(function (row) {
-      totalQty += Number((row.querySelector(".ret-dn-qty") || {}).value) || 0;
-      totalAmt += Number((row.querySelector(".ret-dn-amt") || {}).value) || 0;
-    });
-    var qEl = document.getElementById("retTotalDebitQty");
-    var aEl = document.getElementById("retTotalDebitAmount");
-    if (qEl) qEl.textContent = String(totalQty);
-    if (aEl) aEl.textContent = totalAmt.toFixed(2);
-    return { totalQty: totalQty, totalAmt: totalAmt };
-  }
-
-  function collectDnRows() {
-    var out = [];
-    document.querySelectorAll("#retDebitNotesList .ret-dn-row").forEach(function (row, idx) {
-      var no = ((row.querySelector(".ret-dn-no") || {}).value || "").trim();
-      var qty = Number((row.querySelector(".ret-dn-qty") || {}).value) || 0;
-      var amt = Number((row.querySelector(".ret-dn-amt") || {}).value) || 0;
-      if (no || qty > 0 || amt > 0) {
-        out.push({ debitNoteNo: no || ("DN-" + (idx + 1)), qty: qty, amount: amt });
-      }
-    });
-    return out;
-  }
-
-  function renderScanned() {
-    var tb = document.getElementById("retScannedTbody");
-    if (!tb) return;
-    if (!state.items.length) {
-      tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:14px;">Abhi koi EAN scan nahi hua.</td></tr>';
-      return;
-    }
-    tb.innerHTML = state.items.map(function (it, i) {
-      return (
-        '<tr>' +
-          '<td>' + (i + 1) + '</td>' +
-          '<td><strong>' + esc(it.ean) + '</strong></td>' +
-          '<td>' + esc(it.code) + '</td>' +
-          '<td>' + esc(it.desc) + '</td>' +
-          '<td><strong>' + esc(it.scannedQty) + '</strong></td>' +
-          '<td><button type="button" data-ret-del-ean="' + i + '" style="padding:3px 8px;border-radius:6px;border:1px solid #dc2626;background:#991b1b;color:#fff;font-size:11px;cursor:pointer;">Remove</button></td>' +
-        '</tr>'
-      );
-    }).join("");
-  }
-
-  function ensureShell() {
-    var ov = document.getElementById("rtReturnGoodsOverlay");
-    if (!ov) {
-      ov = document.createElement("div");
-      ov.id = "rtReturnGoodsOverlay";
-      document.body.appendChild(ov);
-    }
-    ov.style.cssText =
-      "position:fixed;top:56px;left:62px;right:0;bottom:0;z-index:9990;background:#050a12;overflow:auto;padding:12px 16px;display:block;pointer-events:auto;";
-    ov.setAttribute("aria-modal", "true");
-
-    var panel = document.getElementById("returnGoodsPanel");
-    if (!panel) {
-      panel = document.createElement("section");
-      panel.id = "returnGoodsPanel";
-      panel.className = "c9-panel";
-      ov.appendChild(panel);
-    } else if (panel.parentElement !== ov) {
-      ov.appendChild(panel);
-    }
-
-    panel.classList.remove("c9-hidden", "hidden");
-    panel.style.cssText =
-      "padding:18px 20px;display:flex;flex-direction:column;gap:14px;background:#070e1a;border:1px solid #1e2d45;border-radius:12px;min-height:460px;position:relative;z-index:2;pointer-events:auto;";
-
-    if (!document.getElementById("btnRetTabAdd") || !document.getElementById("btnRetTabReport")) {
-      panel.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #1e2d45;padding-bottom:12px;">' +
-          '<strong style="font-size:16px;color:#f8fafc;">Return Goods</strong>' +
-          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-            '<button id="btnRetTabAdd" class="c9-btn ok" type="button">1. Add</button>' +
-            '<button id="btnRetTabReport" class="c9-btn" type="button">2. Report</button>' +
-          '</div>' +
-        '</div>' +
-        '<div id="retAddView" style="display:block;min-height:220px;background:#070e1a;"></div>' +
-        '<div id="retReportView" style="display:none;min-height:260px;background:#070e1a;"></div>';
-    }
-
-    // Remove inert from Return Goods overlay/panel so buttons always load & respond
-    ov.removeAttribute("inert");
-    panel.removeAttribute("inert");
-    panel.querySelectorAll("[inert]").forEach(function (el) { el.removeAttribute("inert"); });
-
-    // Hide dashboard containers behind overlay
-    ["#kpiStrip", "#zoneTablesContainer", "#emptyRacksBody", "#ordersDropZone", "#grnPanel", "#dispatchPanel", "#rtReturnGoodsPlaceholder", ".dashboard-main", "#dashboardView"]
-      .forEach(function (sel) {
-        document.querySelectorAll(sel).forEach(function (el) {
-          if (el === panel || el === ov || el.contains(panel) || panel.contains(el)) return;
-          el.style.display = "none";
-        });
-      });
-  }
-
-  function mountAdd() {
-    var addView = document.getElementById("retAddView");
-    if (!addView) return;
-    if (document.getElementById("retAddFormWrap")) {
-      refreshDistSelect();
-      return;
-    }
-    var dists = loadDistributors();
-    var opts = ['<option value="">-- Select Distributor --</option>'].concat(
-      dists.map(function (d) {
-        return '<option value="' + esc(d.name) + '">' + esc(d.name + (d.code ? " (" + d.code + ")" : "")) + '</option>';
-      })
-    ).join("");
-
-    addView.innerHTML =
-      '<div id="retAddFormWrap" style="display:flex;flex-direction:column;gap:14px;">' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:14px;">' +
-          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">1. Distributor Name' +
-            '<select id="retDistributorSelect" class="c9-select" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;">' + opts + '</select>' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">2. LR No' +
-            '<input id="retLrNo" type="text" placeholder="Enter LR Number" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">3. Transport Name' +
-            '<input id="retTransportName" type="text" placeholder="Enter Transport Name" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">6. Qty' +
-            '<input id="retQty" type="number" min="1" step="1" value="1" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-          '</label>' +
-        '</div>' +
-        '<div style="background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-            '<strong style="font-size:13px;color:#f8fafc;">4 & 5. Debit Note No, Qty & Amount (Multiple allowed)</strong>' +
-            '<button id="btnAddDebitNoteRow" type="button" class="c9-btn" style="padding:6px 12px;border-radius:8px;border:1px solid #3b82f6;background:#1d4ed8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Number</button>' +
-          '</div>' +
-          '<div id="retDnHeaderRow" style="display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;padding:0 2px;font-size:11px;font-weight:700;color:#93c5fd;text-transform:uppercase;">' +
-            '<span>Debit Note No</span><span>Qty</span><span>Amount</span><span style="width:34px;"></span>' +
-          '</div>' +
-          '<div id="retDebitNotesList" style="display:flex;flex-direction:column;gap:8px;">' +
-            '<div class="ret-dn-row" style="display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;align-items:center;">' + dnRowHtml("", "", "") + '</div>' +
-          '</div>' +
-          '<div id="retDnTotalsBar" style="display:flex;justify-content:flex-end;gap:18px;padding-top:6px;border-top:1px dashed #26354d;font-size:13px;color:#e2e8f0;">' +
-            '<span>Total Debit Note Qty: <strong id="retTotalDebitQty" style="color:#4ade80;">0</strong></span>' +
-            '<span>Total Debit Note Amount: <strong id="retTotalDebitAmount" style="color:#38bdf8;">0.00</strong></span>' +
-          '</div>' +
-        '</div>' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
-          '<span id="retFormMsg" style="font-size:12px;color:#94a3b8;">Details fill karke Submit dabayein — uske baad Barcode/Camera Scanner open hoga.</span>' +
-          '<button id="btnSubmitReturnHeader" type="button" class="c9-btn ok" style="padding:9px 20px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Submit</button>' +
-        '</div>' +
-        '<div id="retScannerSection" style="display:none;flex-direction:column;gap:12px;background:#09111e;border:1px solid #2563eb;border-radius:12px;padding:16px;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-            '<div><strong style="font-size:14px;color:#f8fafc;">Barcode / Mobile Camera Scanner</strong><div id="retActiveSummary" style="font-size:12px;color:#93c5fd;margin-top:2px;"></div></div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-              '<button id="btnToggleCameraScan" type="button" class="c9-btn" style="padding:6px 12px;border-radius:8px;border:1px solid #0ea5e9;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Start Camera Scan</button>' +
-              '<button id="btnStopCameraScan" type="button" class="c9-btn" style="padding:6px 12px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:600;cursor:pointer;">Stop Camera</button>' +
-            '</div>' +
-          '</div>' +
-          '<div id="retCameraViewportWrap" style="display:none;flex-direction:column;gap:8px;background:#040811;border:1px solid #1e2d45;border-radius:10px;padding:10px;">' +
-            '<div id="retQrReader" style="width:100%;max-width:460px;margin:0 auto;"></div>' +
-            '<video id="retNativeVideo" autoplay playsinline muted style="display:none;width:100%;max-width:460px;margin:0 auto;border-radius:8px;border:1px solid #334155;"></video>' +
-            '<div id="retCameraStatus" style="font-size:12px;color:#94a3b8;text-align:center;">Camera ready</div>' +
-          '</div>' +
-          '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">' +
-            '<input id="retManualEanInput" type="text" placeholder="Manual EAN Number feed karein / Scanner input" style="flex:1;min-width:240px;padding:9px 12px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-            '<button id="btnAddManualEan" type="button" class="c9-btn ok" style="padding:9px 16px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Add EAN</button>' +
-            '<button id="btnFinishReturnBatch" type="button" class="c9-btn" style="padding:9px 16px;border-radius:8px;border:1px solid #3b82f6;background:#2563eb;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Save Return to Report</button>' +
-          '</div>' +
-          '<div class="c9-table-wrap" style="overflow:auto;">' +
-            '<table class="c9-table" style="width:100%;border-collapse:collapse;font-size:12px;">' +
-              '<thead><tr><th>#</th><th>EAN Number</th><th>Material Code</th><th>Description</th><th>Scanned Qty</th><th>Action</th></tr></thead>' +
-              '<tbody id="retScannedTbody"><tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:14px;">Abhi koi EAN scan nahi hua.</td></tr></tbody>' +
-            '</table>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-    renderScanned();
-  }
-
-  function refreshDistSelect() {
-    var sel = document.getElementById("retDistributorSelect");
-    if (!sel) return;
-    var cur = sel.value;
-    var dists = loadDistributors();
-    var opts = ['<option value="">-- Select Distributor --</option>'].concat(
-      dists.map(function (d) {
-        return '<option value="' + esc(d.name) + '">' + esc(d.name + (d.code ? " (" + d.code + ")" : "")) + '</option>';
-      })
-    );
-    sel.innerHTML = opts.join("");
-    if (cur && Array.from(sel.options).some(function (o) { return o.value === cur; })) sel.value = cur;
-  }
-
-  function renderReport() {
-    var rep = document.getElementById("retReportView");
-    if (!rep) return;
-    var logs = loadLogs();
-    if (!logs.length) {
-      rep.innerHTML = '<div style="padding:22px;color:#94a3b8;text-align:center;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;font-size:13px;">Abhi koi Return Goods report record save nahi hua.</div>';
-      return;
-    }
-    var rows = logs.slice().reverse().map(function (entry, i) {
-      var dnText = (entry.debitNotes || []).map(function (d) {
-        return (d.debitNoteNo || "DN") + " (Qty: " + (Number(d.qty) || 0) + ", ₹" + (Number(d.amount) || 0).toFixed(2) + ")";
-      }).join(", ");
-      var eans = (entry.scannedItems || []).map(function (s) {
-        return (s.ean || "") + " ×" + (s.scannedQty || 0);
-      }).join(", ");
-      return (
-        '<tr>' +
-          '<td>' + (i + 1) + '</td>' +
-          '<td>' + esc(entry.date || "") + '</td>' +
-          '<td><strong>' + esc(entry.distributor || "") + '</strong></td>' +
-          '<td>' + esc(entry.lrNo || "-") + '</td>' +
-          '<td>' + esc(entry.transportName || "-") + '</td>' +
-          '<td>' + esc(dnText || "-") + '</td>' +
-          '<td><strong>' + esc(entry.totalDebitQty != null ? entry.totalDebitQty : (entry.qty || 0)) + '</strong></td>' +
-          '<td><strong>₹' + (Number(entry.totalDebitAmount) || 0).toFixed(2) + '</strong></td>' +
-          '<td>' + esc(eans || "-") + '</td>' +
-        '</tr>'
-      );
-    }).join("");
-    rep.innerHTML =
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">' +
-        '<strong style="font-size:14px;color:#f8fafc;">Return Goods Report</strong>' +
-        '<span style="font-size:12px;color:#93c5fd;background:#0f1e36;border:1px solid #25436e;padding:3px 10px;border-radius:999px;">' + logs.length + ' Records</span>' +
-      '</div>' +
-      '<div class="c9-table-wrap" style="overflow:auto;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:10px;">' +
-        '<table class="c9-table" style="width:100%;border-collapse:collapse;font-size:12px;">' +
-          '<thead><tr><th>#</th><th>Date</th><th>Distributor</th><th>LR No</th><th>Transport</th><th>Debit Notes</th><th>Total Qty</th><th>Total Amount</th><th>Scanned EANs</th></tr></thead>' +
-          '<tbody>' + rows + '</tbody>' +
-        '</table>' +
-      '</div>';
-  }
-
-  function switchMode(mode) {
-    state.mode = mode === "report" ? "report" : "add";
-    ensureShell();
-    var addV = document.getElementById("retAddView");
-    var repV = document.getElementById("retReportView");
-    var tabAdd = document.getElementById("btnRetTabAdd");
-    var tabRep = document.getElementById("btnRetTabReport");
-
-    if (state.mode === "report") {
-      if (addV) addV.style.display = "none";
-      if (repV) { repV.style.display = "block"; renderReport(); }
-      if (tabRep) { tabRep.className = "c9-btn ok"; tabRep.disabled = false; }
-      if (tabAdd) { tabAdd.className = "c9-btn"; tabAdd.disabled = false; }
-    } else {
-      mountAdd();
-      if (repV) repV.style.display = "none";
-      if (addV) addV.style.display = "block";
-      if (tabAdd) { tabAdd.className = "c9-btn ok"; tabAdd.disabled = false; }
-      if (tabRep) { tabRep.className = "c9-btn"; tabRep.disabled = false; }
-    }
-  }
-
-  function wireDirectButtons() {
-    ensureShell();
-    ["btnRetTabAdd", "btnRetTabReport", "btnAddDebitNoteRow", "btnSubmitReturnHeader", "btnAddManualEan", "btnFinishReturnBatch"].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) {
-        el.disabled = false;
-        el.removeAttribute("disabled");
-        el.style.pointerEvents = "auto";
-      }
-    });
-  }
-
-  document.addEventListener("click", function (e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-    if (t.closest("#rtBtnReturnGoods")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      switchMode(state.mode || "add");
-      wireDirectButtons();
-      return;
-    }
-    if (t.closest("#btnRetTabAdd")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      switchMode("add");
-      wireDirectButtons();
-      return;
-    }
-    if (t.closest("#btnRetTabReport")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      switchMode("report");
-      wireDirectButtons();
-      return;
-    }
-    if (t.closest("#btnAddDebitNoteRow")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      var list = document.getElementById("retDebitNotesList");
-      if (list) {
-        var r = document.createElement("div");
-        r.className = "ret-dn-row";
-        r.style.cssText = "display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;align-items:center;";
-        r.innerHTML = dnRowHtml("", "", "");
-        list.appendChild(r);
-        recalcDnTotals();
-      }
-      return;
-    }
-    var rm = t.closest(".ret-dn-remove");
-    if (rm) {
-      var list2 = document.getElementById("retDebitNotesList");
-      var row2 = rm.closest(".ret-dn-row");
-      if (list2 && row2 && list2.querySelectorAll(".ret-dn-row").length > 1) {
-        row2.remove();
-        recalcDnTotals();
-      }
-      return;
-    }
-    if (t.closest("#btnSubmitReturnHeader")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      var dist = (document.getElementById("retDistributorSelect") || {}).value || "";
-      var lrNo = ((document.getElementById("retLrNo") || {}).value || "").trim();
-      var transport = ((document.getElementById("retTransportName") || {}).value || "").trim();
-      var qty = Number((document.getElementById("retQty") || {}).value) || 0;
-      var dns = collectDnRows();
-      var totals = recalcDnTotals();
-      var msg = document.getElementById("retFormMsg");
-      if (!dist) {
-        if (msg) { msg.textContent = "Kripya Distributor Name select karein."; msg.style.color = "#f87171"; }
-        return;
-      }
-      if (qty <= 0 && totals.totalQty <= 0) {
-        if (msg) { msg.textContent = "Qty 1 ya usse zyada honi chahiye."; msg.style.color = "#f87171"; }
-        return;
-      }
-      state.batch = {
-        date: new Date().toISOString().slice(0, 10),
-        distributor: dist,
-        lrNo: lrNo,
-        transportName: transport,
-        qty: qty || totals.totalQty,
-        debitNotes: dns,
-        totalDebitQty: totals.totalQty,
-        totalDebitAmount: totals.totalAmt
-      };
-      var sec = document.getElementById("retScannerSection");
-      var sum = document.getElementById("retActiveSummary");
-      if (sec) sec.style.display = "flex";
-      if (sum) {
-        sum.textContent = dist + " | LR: " + (lrNo || "-") + " | Transport: " + (transport || "-") +
-          " | Qty: " + state.batch.qty + " | DN Qty: " + totals.totalQty + " | DN Amt: ₹" + totals.totalAmt.toFixed(2);
-      }
-      if (msg) { msg.textContent = "Submitted! Ab Barcode/Camera Scanner ya Manual EAN box se scan karein."; msg.style.color = "#4ade80"; }
-      var inp = document.getElementById("retManualEanInput");
-      if (inp) inp.focus();
-      return;
-    }
-    if (t.closest("#btnAddManualEan")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      if (!state.batch) { alert("Pehle Submit button par click karein."); return; }
-      var inp = document.getElementById("retManualEanInput");
-      var val = (inp ? inp.value : "").trim();
-      if (!val) return;
-      var ex = state.items.find(function (x) { return x.ean === val; });
-      if (ex) ex.scannedQty += 1;
-      else {
-        var m = lookupMat(val);
-        state.items.push({ ean: val, code: m.code, desc: m.desc, uom: m.uom, scannedQty: 1 });
-      }
-      if (inp) { inp.value = ""; inp.focus(); }
-      renderScanned();
-      return;
-    }
-    var delEan = t.closest("button[data-ret-del-ean]");
-    if (delEan) {
-      state.items.splice(Number(delEan.getAttribute("data-ret-del-ean")), 1);
-      renderScanned();
-      return;
-    }
-    if (t.closest("#btnFinishReturnBatch")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      if (!state.batch) return;
-      var logs = loadLogs();
-      logs.push({
-        date: state.batch.date,
-        distributor: state.batch.distributor,
-        lrNo: state.batch.lrNo,
-        transportName: state.batch.transportName,
-        qty: state.batch.qty,
-        debitNotes: state.batch.debitNotes,
-        totalDebitQty: state.batch.totalDebitQty,
-        totalDebitAmount: state.batch.totalDebitAmount,
-        scannedItems: state.items.slice()
-      });
-      saveLogs(logs);
-      state.batch = null;
-      state.items = [];
-      var wrap = document.getElementById("retAddFormWrap");
-      if (wrap) wrap.remove();
-      switchMode("report");
-      return;
-    }
-  }, true);
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { setTimeout(wireDirectButtons, 150); });
-  } else {
-    setTimeout(wireDirectButtons, 150);
-  }
-  setTimeout(wireDirectButtons, 600);
-})();
-
-</script>
-<style id="rtMobileReturnFixCss">
-
-/* v74 Mobile & GitHub Pages Return Goods Layout Fix */
-@media (max-width: 900px) {
-  #rtReturnGoodsOverlay {
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    width: 100vw !important;
-    height: 100dvh !important;
-    padding: 10px !important;
-    z-index: 99990 !important;
-    box-sizing: border-box !important;
-  }
-  #returnGoodsPanel {
-    margin: 0 !important;
-    padding: 12px !important;
-    min-height: calc(100dvh - 20px) !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-  #retDnHeaderRow,
-  #retDebitNotesList .ret-dn-row {
-    grid-template-columns: 1fr 78px 96px auto !important;
-    gap: 6px !important;
-  }
-}
-
-</style>
-<script id="rtMobileReturnFixV74">
-
-;(function () {
-  if (window.__rtMobileReturnFixV74) return;
-  window.__rtMobileReturnFixV74 = true;
-
-  var LOG_KEY = "rt_c9_return_log_v2";
-  var DIST_MASTER_KEY = "rt_c9_distributor_master_v1";
-  var DIST_DROPDOWN_KEY = "rt_c9_distributors_v1";
-  var EAN_KEY = "rt_ean_master_v2";
-
-  var state = { mode: "add", batch: null, items: [] };
-
-  function esc(v) {
-    return String(v == null ? "" : v)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function loadLogs() {
-    try {
-      var r = localStorage.getItem(LOG_KEY);
-      var a = r ? JSON.parse(r) : [];
-      return Array.isArray(a) ? a : [];
-    } catch (e) { return []; }
-  }
-
-  function saveLogs(a) {
-    try { localStorage.setItem(LOG_KEY, JSON.stringify(a)); } catch (e) {}
-  }
-
-  function loadDistributors() {
-    var out = [];
-    try {
-      var r = localStorage.getItem(DIST_MASTER_KEY);
-      var a = r ? JSON.parse(r) : [];
-      if (Array.isArray(a)) {
-        a.forEach(function (x) {
-          if (!x) return;
-          var name = String(x.name || x.distributorName || x.distributor || "").trim();
-          var code = String(x.code || x.customerCode || "").trim();
-          if (name) out.push({ code: code, name: name });
-        });
-      }
-    } catch (e) {}
-    if (!out.length) {
-      try {
-        var r2 = localStorage.getItem(DIST_DROPDOWN_KEY);
-        var a2 = r2 ? JSON.parse(r2) : [];
-        if (Array.isArray(a2)) {
-          a2.forEach(function (n) {
-            var s = String(n || "").trim();
-            if (s) out.push({ code: "", name: s });
-          });
-        }
-      } catch (e) {}
-    }
-    var seen = {}, uniq = [];
-    out.forEach(function (x) {
-      var k = x.name.toLowerCase();
-      if (!seen[k]) { seen[k] = true; uniq.push(x); }
-    });
-    return uniq;
-  }
-
-  function lookupMat(ean) {
-    var t = String(ean || "").trim();
-    try {
-      var r = localStorage.getItem(EAN_KEY);
-      var rows = r ? JSON.parse(r) : [];
-      if (Array.isArray(rows)) {
-        var hit = rows.find(function (x) {
-          return String(x.ean || "").trim() === t || String(x.code || "").toUpperCase() === t.toUpperCase();
-        });
-        if (hit) return { code: hit.code || ("MAT-" + t.slice(-4)), desc: hit.desc || "Master Material", uom: hit.uom || "PCS" };
-      }
-    } catch (e) {}
-    return { code: "MAT-" + (t.slice(-4) || "0000"), desc: "Returned Item", uom: "PCS" };
-  }
-
-  function dnRowHtml(dnNo, qty, amt) {
-    return (
-      '<input type="text" class="ret-dn-no" placeholder="Debit Note No" value="' + esc(dnNo || "") + '" style="padding:8px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;min-width:0;" />' +
-      '<input type="number" step="1" min="0" class="ret-dn-qty" placeholder="Qty" value="' + esc(qty || "") + '" style="padding:8px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;min-width:0;" />' +
-      '<input type="number" step="0.01" min="0" class="ret-dn-amt" placeholder="Amount" value="' + esc(amt || "") + '" style="padding:8px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;min-width:0;" />' +
-      '<button type="button" class="ret-dn-remove" title="Remove" style="padding:8px 9px;border-radius:8px;border:1px solid #7f1d1d;background:#450a0a;color:#fecaca;font-size:12px;font-weight:700;cursor:pointer;">✕</button>'
-    );
-  }
-
-  function recalcDnTotals() {
-    var totalQty = 0, totalAmt = 0;
-    document.querySelectorAll("#retDebitNotesList .ret-dn-row").forEach(function (row) {
-      totalQty += Number((row.querySelector(".ret-dn-qty") || {}).value) || 0;
-      totalAmt += Number((row.querySelector(".ret-dn-amt") || {}).value) || 0;
-    });
-    var qEl = document.getElementById("retTotalDebitQty");
-    var aEl = document.getElementById("retTotalDebitAmount");
-    if (qEl) qEl.textContent = String(totalQty);
-    if (aEl) aEl.textContent = totalAmt.toFixed(2);
-    return { totalQty: totalQty, totalAmt: totalAmt };
-  }
-
-  function collectDnRows() {
-    var out = [];
-    document.querySelectorAll("#retDebitNotesList .ret-dn-row").forEach(function (row, idx) {
-      var no = ((row.querySelector(".ret-dn-no") || {}).value || "").trim();
-      var qty = Number((row.querySelector(".ret-dn-qty") || {}).value) || 0;
-      var amt = Number((row.querySelector(".ret-dn-amt") || {}).value) || 0;
-      if (no || qty > 0 || amt > 0) {
-        out.push({ debitNoteNo: no || ("DN-" + (idx + 1)), qty: qty, amount: amt });
-      }
-    });
-    return out;
-  }
-
-  function isMobile() {
-    return window.innerWidth <= 900;
-  }
-
-  function ensureMobileOverlay() {
-    var ov = document.getElementById("rtReturnGoodsOverlay");
-    if (!ov) {
-      ov = document.createElement("div");
-      ov.id = "rtReturnGoodsOverlay";
-      document.body.appendChild(ov);
-    }
-    if (isMobile()) {
-      ov.style.cssText =
-        "position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100dvh;z-index:99990;background:#050a12;overflow:auto;padding:10px;display:block;pointer-events:auto;box-sizing:border-box;";
-    } else {
-      ov.style.cssText =
-        "position:fixed;top:56px;left:62px;right:0;bottom:0;z-index:9990;background:#050a12;overflow:auto;padding:12px 16px;display:block;pointer-events:auto;box-sizing:border-box;";
-    }
-
-    var panel = document.getElementById("returnGoodsPanel");
-    if (!panel) {
-      panel = document.createElement("section");
-      panel.id = "returnGoodsPanel";
-      panel.className = "c9-panel";
-      ov.appendChild(panel);
-    } else if (panel.parentElement !== ov) {
-      ov.appendChild(panel);
-    }
-
-    panel.classList.remove("c9-hidden", "hidden");
-    panel.style.cssText =
-      "padding:14px;display:flex;flex-direction:column;gap:12px;background:#070e1a;border:1px solid #1e2d45;border-radius:12px;min-height:100%;width:100%;box-sizing:border-box;position:relative;z-index:2;pointer-events:auto;";
-
-    // Ensure header has Close/Back button on mobile so user can always return to dashboard/menu
-    var headerRow = panel.firstElementChild;
-    if (headerRow && !document.getElementById("btnRetCloseMobile")) {
-      var btnWrap = headerRow.lastElementChild || headerRow;
-      var closeBtn = document.createElement("button");
-      closeBtn.id = "btnRetCloseMobile";
-      closeBtn.type = "button";
-      closeBtn.className = "c9-btn";
-      closeBtn.textContent = "Close";
-      closeBtn.style.cssText = "padding:6px 11px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#f8fafc;font-size:12px;font-weight:700;cursor:pointer;";
-      btnWrap.appendChild(closeBtn);
-    }
-
-    var addV = document.getElementById("retAddView");
-    var repV = document.getElementById("retReportView");
-    if (!addV) {
-      addV = document.createElement("div");
-      addV.id = "retAddView";
-      panel.appendChild(addV);
-    }
-    if (!repV) {
-      repV = document.createElement("div");
-      repV.id = "retReportView";
-      panel.appendChild(repV);
-    }
-    return panel;
-  }
-
-  function mountAddForm() {
-    var addV = document.getElementById("retAddView");
-    if (!addV) return;
-    if (document.getElementById("retAddFormWrap")) return;
-
-    var dists = loadDistributors();
-    var opts = ['<option value="">-- Select Distributor --</option>'].concat(
-      dists.map(function (d) {
-        return '<option value="' + esc(d.name) + '">' + esc(d.name + (d.code ? " (" + d.code + ")" : "")) + '</option>';
-      })
-    ).join("");
-
-    addV.innerHTML =
-      '<div id="retAddFormWrap" style="display:flex;flex-direction:column;gap:12px;">' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:12px;">' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;font-weight:600;">1. Distributor Name' +
-            '<select id="retDistributorSelect" class="c9-select" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;">' + opts + '</select>' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;font-weight:600;">2. LR No' +
-            '<input id="retLrNo" type="text" placeholder="Enter LR Number" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;font-weight:600;">3. Transport Name' +
-            '<input id="retTransportName" type="text" placeholder="Enter Transport Name" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;font-weight:600;">6. Qty' +
-            '<input id="retQty" type="number" min="1" step="1" value="1" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-          '</label>' +
-        '</div>' +
-        '<div style="background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-            '<strong style="font-size:13px;color:#f8fafc;">4 & 5. Debit Note No, Qty & Amount</strong>' +
-            '<button id="btnAddDebitNoteRow" type="button" class="c9-btn" style="padding:6px 12px;border-radius:8px;border:1px solid #3b82f6;background:#1d4ed8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Number</button>' +
-          '</div>' +
-          '<div id="retDnHeaderRow" style="display:grid;grid-template-columns:1fr 90px 110px auto;gap:6px;font-size:11px;font-weight:700;color:#93c5fd;">' +
-            '<span>Debit Note No</span><span>Qty</span><span>Amount</span><span style="width:30px;"></span>' +
-          '</div>' +
-          '<div id="retDebitNotesList" style="display:flex;flex-direction:column;gap:6px;">' +
-            '<div class="ret-dn-row" style="display:grid;grid-template-columns:1fr 90px 110px auto;gap:6px;align-items:center;">' + dnRowHtml("", "", "") + '</div>' +
-          '</div>' +
-          '<div style="display:flex;justify-content:flex-end;gap:14px;padding-top:6px;border-top:1px dashed #26354d;font-size:12px;color:#e2e8f0;flex-wrap:wrap;">' +
-            '<span>Total Qty: <strong id="retTotalDebitQty" style="color:#4ade80;">0</strong></span>' +
-            '<span>Total Amount: <strong id="retTotalDebitAmount" style="color:#38bdf8;">0.00</strong></span>' +
-          '</div>' +
-        '</div>' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-          '<span id="retFormMsg" style="font-size:12px;color:#94a3b8;">Details fill karke Submit dabayein.</span>' +
-          '<button id="btnSubmitReturnHeader" type="button" class="c9-btn ok" style="padding:9px 18px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Submit</button>' +
-        '</div>' +
-        '<div id="retScannerSection" style="display:none;flex-direction:column;gap:10px;background:#09111e;border:1px solid #2563eb;border-radius:12px;padding:12px;">' +
-          '<div id="retActiveSummary" style="font-size:12px;color:#93c5fd;"></div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-            '<input id="retManualEanInput" type="text" placeholder="Manual EAN / Scanner input" style="flex:1;min-width:180px;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-            '<button id="btnAddManualEan" type="button" class="c9-btn ok" style="padding:8px 14px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Add EAN</button>' +
-            '<button id="btnFinishReturnBatch" type="button" class="c9-btn" style="padding:8px 14px;border-radius:8px;border:1px solid #3b82f6;background:#2563eb;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Save Return</button>' +
-          '</div>' +
-          '<div style="overflow:auto;"><table class="c9-table" style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr><th>#</th><th>EAN</th><th>Code</th><th>Qty</th><th>Action</th></tr></thead><tbody id="retScannedTbody"></tbody></table></div>' +
-        '</div>' +
-      '</div>';
-  }
-
-  function renderReport() {
-    var rep = document.getElementById("retReportView");
-    if (!rep) return;
-    var logs = loadLogs();
-    if (!logs.length) {
-      rep.innerHTML = '<div style="padding:18px;color:#94a3b8;text-align:center;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;font-size:12px;">Abhi koi Return Goods report record save nahi hua.</div>';
-      return;
-    }
-    var rows = logs.slice().reverse().map(function (entry, i) {
-      return (
-        '<tr>' +
-          '<td>' + (i + 1) + '</td>' +
-          '<td>' + esc(entry.date || "") + '</td>' +
-          '<td><strong>' + esc(entry.distributor || "") + '</strong></td>' +
-          '<td>' + esc(entry.lrNo || "-") + '</td>' +
-          '<td>' + esc(entry.qty || 0) + '</td>' +
-          '<td><strong>₹' + (Number(entry.totalDebitAmount) || 0).toFixed(2) + '</strong></td>' +
-        '</tr>'
-      );
-    }).join("");
-    rep.innerHTML =
-      '<div style="overflow:auto;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:8px;">' +
-        '<table class="c9-table" style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr><th>#</th><th>Date</th><th>Distributor</th><th>LR No</th><th>Qty</th><th>Amount</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-      '</div>';
-  }
-
-  function setMode(mode) {
-    state.mode = mode === "report" ? "report" : "add";
-    ensureMobileOverlay();
-    var addV = document.getElementById("retAddView");
-    var repV = document.getElementById("retReportView");
-    var tabAdd = document.getElementById("btnRetTabAdd");
-    var tabRep = document.getElementById("btnRetTabReport");
-
-    if (state.mode === "report") {
-      if (addV) addV.style.display = "none";
-      if (repV) { repV.style.display = "block"; renderReport(); }
-      if (tabRep) tabRep.className = "c9-btn ok";
-      if (tabAdd) tabAdd.className = "c9-btn";
-    } else {
-      mountAddForm();
-      if (repV) repV.style.display = "none";
-      if (addV) addV.style.display = "block";
-      if (tabAdd) tabAdd.className = "c9-btn ok";
-      if (tabRep) tabRep.className = "c9-btn";
-    }
-  }
-
-  document.addEventListener("click", function (e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-    if (t.closest("#btnRetCloseMobile")) {
-      e.preventDefault();
-      var ov = document.getElementById("rtReturnGoodsOverlay");
-      if (ov) ov.style.display = "none";
-      return;
-    }
-    if (t.closest("#rtBtnReturnGoods")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      setMode("add");
-      return;
-    }
-    if (t.closest("#btnRetTabAdd")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      setMode("add");
-      return;
-    }
-    if (t.closest("#btnRetTabReport")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      setMode("report");
-      return;
-    }
-    if (t.closest("#btnAddDebitNoteRow")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      var list = document.getElementById("retDebitNotesList");
-      if (list) {
-        var r = document.createElement("div");
-        r.className = "ret-dn-row";
-        r.style.cssText = "display:grid;grid-template-columns:1fr 90px 110px auto;gap:6px;align-items:center;";
-        r.innerHTML = dnRowHtml("", "", "");
-        list.appendChild(r);
-        recalcDnTotals();
-      }
-      return;
-    }
-    var rm = t.closest(".ret-dn-remove");
-    if (rm) {
-      var list2 = document.getElementById("retDebitNotesList");
-      var row2 = rm.closest(".ret-dn-row");
-      if (list2 && row2 && list2.querySelectorAll(".ret-dn-row").length > 1) {
-        row2.remove();
-        recalcDnTotals();
-      }
-      return;
-    }
-    if (t.closest("#btnSubmitReturnHeader")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      var dist = (document.getElementById("retDistributorSelect") || {}).value || "";
-      var lrNo = ((document.getElementById("retLrNo") || {}).value || "").trim();
-      var transport = ((document.getElementById("retTransportName") || {}).value || "").trim();
-      var qty = Number((document.getElementById("retQty") || {}).value) || 0;
-      var totals = recalcDnTotals();
-      var msg = document.getElementById("retFormMsg");
-      if (!dist) {
-        if (msg) { msg.textContent = "Distributor select karein."; msg.style.color = "#f87171"; }
-        return;
-      }
-      state.batch = {
-        date: new Date().toISOString().slice(0, 10),
-        distributor: dist,
-        lrNo: lrNo,
-        transportName: transport,
-        qty: qty || totals.totalQty || 1,
-        debitNotes: collectDnRows(),
-        totalDebitQty: totals.totalQty,
-        totalDebitAmount: totals.totalAmt
-      };
-      var sec = document.getElementById("retScannerSection");
-      var sum = document.getElementById("retActiveSummary");
-      if (sec) sec.style.display = "flex";
-      if (sum) sum.textContent = dist + " | LR: " + (lrNo || "-") + " | Qty: " + state.batch.qty + " | ₹" + totals.totalAmt.toFixed(2);
-      return;
-    }
-    if (t.closest("#btnAddManualEan")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      if (!state.batch) { alert("Pehle Submit karein."); return; }
-      var inp = document.getElementById("retManualEanInput");
-      var val = (inp ? inp.value : "").trim();
-      if (!val) return;
-      var ex = state.items.find(function (x) { return x.ean === val; });
-      if (ex) ex.scannedQty += 1;
-      else {
-        var m = lookupMat(val);
-        state.items.push({ ean: val, code: m.code, desc: m.desc, scannedQty: 1 });
-      }
-      if (inp) inp.value = "";
-      var tb = document.getElementById("retScannedTbody");
-      if (tb) {
-        tb.innerHTML = state.items.map(function (it, i) {
-          return '<tr><td>' + (i + 1) + '</td><td>' + esc(it.ean) + '</td><td>' + esc(it.code) + '</td><td>' + esc(it.scannedQty) + '</td><td><button type="button" data-ret-del-ean="' + i + '">✕</button></td></tr>';
-        }).join("");
-      }
-      return;
-    }
-    var delEan = t.closest("button[data-ret-del-ean]");
-    if (delEan) {
-      state.items.splice(Number(delEan.getAttribute("data-ret-del-ean")), 1);
-      var tb2 = document.getElementById("retScannedTbody");
-      if (tb2) {
-        tb2.innerHTML = state.items.map(function (it, i) {
-          return '<tr><td>' + (i + 1) + '</td><td>' + esc(it.ean) + '</td><td>' + esc(it.code) + '</td><td>' + esc(it.scannedQty) + '</td><td><button type="button" data-ret-del-ean="' + i + '">✕</button></td></tr>';
-        }).join("");
-      }
-      return;
-    }
-    if (t.closest("#btnFinishReturnBatch")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      if (!state.batch) return;
-      var logs = loadLogs();
-      logs.push({
-        date: state.batch.date,
-        distributor: state.batch.distributor,
-        lrNo: state.batch.lrNo,
-        transportName: state.batch.transportName,
-        qty: state.batch.qty,
-        debitNotes: state.batch.debitNotes,
-        totalDebitQty: state.batch.totalDebitQty,
-        totalDebitAmount: state.batch.totalDebitAmount,
-        scannedItems: state.items.slice()
-      });
-      saveLogs(logs);
-      state.batch = null;
-      state.items = [];
-      var wrap = document.getElementById("retAddFormWrap");
-      if (wrap) wrap.remove();
-      setMode("report");
-      return;
-    }
-  }, true);
-
-  window.addEventListener("resize", function () {
-    var ov = document.getElementById("rtReturnGoodsOverlay");
-    if (ov && ov.style.display !== "none") ensureMobileOverlay();
-  });
-})();
-
-</script>
-<style id="rtDesktopReturnFixCss">
-
-/* v75 Desktop & All-Viewport Return Goods Overlay Fix */
 #rtReturnGoodsOverlay {
   position: fixed !important;
   top: 56px !important;
   left: 62px !important;
   right: 0 !important;
   bottom: 0 !important;
-  width: auto !important;
-  height: auto !important;
   z-index: 99990 !important;
   background: #050a12 !important;
   overflow: auto !important;
@@ -5357,21 +3090,27 @@ aside a, aside button,
   }
   #returnGoodsPanel {
     min-height: calc(100dvh - 20px) !important;
+    padding: 12px !important;
+  }
+  #retDnHeaderRow,
+  #retDebitNotesList .ret-dn-row {
+    grid-template-columns: 1fr 78px 96px auto !important;
+    gap: 6px !important;
   }
 }
 
 </style>
-<script id="rtDesktopReturnFixV75">
+<script id="rtGitHubReadyV82">
 
 ;(function () {
-  if (window.__rtDesktopReturnFixV75) return;
-  window.__rtDesktopReturnFixV75 = true;
+  if (window.__rtGitHubReadyV82) return;
+  window.__rtGitHubReadyV82 = true;
 
-  var LOG_KEY = "rt_c9_return_log_v2";
   var DIST_MASTER_KEY = "rt_c9_distributor_master_v1";
   var DIST_DROPDOWN_KEY = "rt_c9_distributors_v1";
+  var LOG_KEY = "rt_c9_return_log_v2";
   var EAN_KEY = "rt_ean_master_v2";
-
+  var userOpenedReturn = false;
   var state = { mode: "add", batch: null, items: [] };
 
   function esc(v) {
@@ -5382,150 +3121,171 @@ aside a, aside button,
       .replace(/"/g, "&quot;");
   }
 
-  function loadLogs() {
+  function loadDistMaster() {
     try {
-      var r = localStorage.getItem(LOG_KEY);
-      var a = r ? JSON.parse(r) : [];
-      return Array.isArray(a) ? a : [];
-    } catch (e) { return []; }
-  }
-
-  function saveLogs(a) {
-    try { localStorage.setItem(LOG_KEY, JSON.stringify(a)); } catch (e) {}
-  }
-
-  function loadDistributors() {
-    var out = [];
-    try {
-      var r = localStorage.getItem(DIST_MASTER_KEY);
-      var a = r ? JSON.parse(r) : [];
-      if (Array.isArray(a)) {
-        a.forEach(function (x) {
-          if (!x) return;
-          var name = String(x.name || x.distributorName || x.distributor || "").trim();
-          var code = String(x.code || x.customerCode || "").trim();
-          if (name) out.push({ code: code, name: name });
-        });
+      var raw = localStorage.getItem(DIST_MASTER_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr;
       }
     } catch (e) {}
-    if (!out.length) {
-      try {
-        var r2 = localStorage.getItem(DIST_DROPDOWN_KEY);
-        var a2 = r2 ? JSON.parse(r2) : [];
-        if (Array.isArray(a2)) {
-          a2.forEach(function (n) {
-            var s = String(n || "").trim();
-            if (s) out.push({ code: "", name: s });
-          });
-        }
-      } catch (e) {}
-    }
+    return [
+      { code: "CUST-001", name: "Apex Distributors", city: "Jaipur", address: "MI Road, Sector 4", mobile: "9829011122", email: "apex@example.com" },
+      { code: "CUST-002", name: "Bharat Pharma & FMCG", city: "Udaipur", address: "Hiran Magri, Phase 2", mobile: "9829033344", email: "bharat@example.com" }
+    ];
+  }
+
+  function saveDistMaster(list) {
+    try {
+      localStorage.setItem(DIST_MASTER_KEY, JSON.stringify(list));
+      var names = list.map(function (r) { return r.name; }).filter(Boolean);
+      localStorage.setItem(DIST_DROPDOWN_KEY, JSON.stringify(names));
+    } catch (e) {}
+    syncDistributorDropdown();
+  }
+
+  function syncDistributorDropdown() {
+    var sel = document.getElementById("retDistributorSelect");
+    if (!sel) return;
+    var list = loadDistMaster();
     var seen = {}, uniq = [];
-    out.forEach(function (x) {
-      var k = x.name.toLowerCase();
-      if (!seen[k]) { seen[k] = true; uniq.push(x); }
+    list.forEach(function (r) {
+      var name = String(r && r.name || "").trim();
+      var code = String(r && r.code || "").trim();
+      if (!name) return;
+      var k = name.toLowerCase();
+      if (!seen[k]) { seen[k] = true; uniq.push({ code: code, name: name }); }
     });
-    return uniq;
+    var prev = sel.value;
+    sel.innerHTML = ['<option value="">-- Select Distributor --</option>'].concat(
+      uniq.map(function (d) {
+        return '<option value="' + esc(d.name) + '">' + esc(d.name + (d.code ? " (" + d.code + ")" : "")) + '</option>';
+      })
+    ).join("");
+    if (prev && Array.from(sel.options).some(function (o) { return o.value === prev; })) sel.value = prev;
   }
 
-  function lookupMat(ean) {
-    var t = String(ean || "").trim();
-    try {
-      var r = localStorage.getItem(EAN_KEY);
-      var rows = r ? JSON.parse(r) : [];
-      if (Array.isArray(rows)) {
-        var hit = rows.find(function (x) {
-          return String(x.ean || "").trim() === t || String(x.code || "").toUpperCase() === t.toUpperCase();
-        });
-        if (hit) return { code: hit.code || ("MAT-" + t.slice(-4)), desc: hit.desc || "Master Material", uom: hit.uom || "PCS" };
+  function findDistributorHost() {
+    var panel = document.querySelector('[data-report-panel="6"], #reportPanel6, #distributorMasterPanel');
+    if (panel) return panel;
+    var headings = document.querySelectorAll("h1, h2, h3, h4, h5, button, [role='tab']");
+    for (var i = 0; i < headings.length; i++) {
+      var txt = (headings[i].textContent || "").trim();
+      if (/6\.\s*Distributor\s+Master|Distributor\s+Master/i.test(txt)) {
+        var parent = headings[i].closest("section, .card, .panel, .tab-panel, [data-report-panel]") || headings[i].parentElement;
+        if (parent) return parent;
       }
-    } catch (e) {}
-    return { code: "MAT-" + (t.slice(-4) || "0000"), desc: "Returned Item", uom: "PCS" };
+    }
+    return null;
+  }
+
+  function ensureDistCrud(host) {
+    if (!host || document.getElementById("rtDistMasterCrudWrap")) return;
+    var wrap = document.createElement("div");
+    wrap.id = "rtDistMasterCrudWrap";
+    wrap.style.cssText = "display:flex;flex-direction:column;gap:12px;margin-top:10px;";
+    wrap.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<strong style="font-size:14px;color:#f8fafc;">Distributor Master</strong>' +
+          '<span id="rtDistCountBadge" style="padding:3px 10px;border-radius:999px;background:#0f1e36;border:1px solid #25436e;color:#93c5fd;font-size:11px;font-weight:700;">0 Distributors</span>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+          '<input id="rtDistSearch" type="text" placeholder="Search code, name, city..." style="padding:6px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;font-size:12px;min-width:200px;" />' +
+          '<button id="rtBtnDistAddOpen" type="button" style="padding:7px 14px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="rtDistFormCard" style="display:none;background:#060d18;border:1px solid #2563eb;border-radius:10px;padding:12px;">' +
+        '<input id="rtDistEditIdx" type="hidden" value="-1" />' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;">' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">Customer Code<input id="rtDistCode" type="text" style="padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1322;color:#f8fafc;" /></label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">Distributor Name<input id="rtDistName" type="text" style="padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1322;color:#f8fafc;" /></label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">City<input id="rtDistCity" type="text" style="padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1322;color:#f8fafc;" /></label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">Address<input id="rtDistAddress" type="text" style="padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1322;color:#f8fafc;" /></label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">Mobile Number<input id="rtDistMobile" type="text" style="padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1322;color:#f8fafc;" /></label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">Email ID<input id="rtDistEmail" type="email" style="padding:7px 9px;border-radius:7px;border:1px solid #334155;background:#0b1322;color:#f8fafc;" /></label>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">' +
+          '<button id="rtBtnDistCancel" type="button" style="padding:6px 12px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:12px;cursor:pointer;">Cancel</button>' +
+          '<button id="rtBtnDistSave" type="button" style="padding:6px 14px;border-radius:7px;border:1px solid #2563eb;background:#1d4ed8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Save</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="rtDistMasterTableWrap"><table id="rtDistMasterTable"><thead><tr><th>Customer Code</th><th>Distributor Name</th><th>City</th><th>Address</th><th>Mobile Number</th><th>Email ID</th><th>Action</th></tr></thead><tbody id="rtDistMasterTbody"></tbody></table></div>';
+    host.appendChild(wrap);
+  }
+
+  function renderDistTable() {
+    var host = findDistributorHost();
+    if (host) ensureDistCrud(host);
+    var tbody = document.getElementById("rtDistMasterTbody");
+    if (!tbody) return;
+    var q = ((document.getElementById("rtDistSearch") || {}).value || "").trim().toLowerCase();
+    var list = loadDistMaster();
+    var filtered = list.filter(function (r) {
+      if (!q) return true;
+      return ["code", "name", "city", "address", "mobile", "email"].some(function (k) {
+        return String(r && r[k] || "").toLowerCase().indexOf(q) !== -1;
+      });
+    });
+    var badge = document.getElementById("rtDistCountBadge");
+    if (badge) badge.textContent = filtered.length + " Distributors";
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:20px;">Koi Distributor record nahi mila.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = filtered.map(function (r) {
+      var idx = list.indexOf(r);
+      return '<tr>' +
+        '<td><span class="rt-dist-code-pill">' + esc(r.code || "-") + '</span></td>' +
+        '<td style="color:#f8fafc;font-weight:600;">' + esc(r.name || "-") + '</td>' +
+        '<td><span class="rt-dist-city-pill">' + esc(r.city || "-") + '</span></td>' +
+        '<td>' + esc(r.address || "-") + '</td>' +
+        '<td style="white-space:nowrap;">' + esc(r.mobile || "-") + '</td>' +
+        '<td>' + esc(r.email || "-") + '</td>' +
+        '<td><div class="rt-dist-actions">' +
+          '<button type="button" class="rt-dist-btn-edit" data-dist-edit="' + idx + '">Edit</button>' +
+          '<button type="button" class="rt-dist-btn-del" data-dist-del="' + idx + '">Delete</button>' +
+        '</div></td></tr>';
+    }).join("");
+  }
+
+  function hideReturnOverlay() {
+    var ov = document.getElementById("rtReturnGoodsOverlay");
+    if (ov) {
+      ov.style.setProperty("display", "none", "important");
+      ov.style.setProperty("pointer-events", "none", "important");
+    }
   }
 
   function dnRowHtml(dnNo, qty, amt) {
-    return (
-      '<input type="text" class="ret-dn-no" placeholder="Debit Note No (e.g. DN-001)" value="' + esc(dnNo || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;min-width:0;" />' +
+    return '<input type="text" class="ret-dn-no" placeholder="Debit Note No (e.g. DN-001)" value="' + esc(dnNo || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;min-width:0;" />' +
       '<input type="number" step="1" min="0" class="ret-dn-qty" placeholder="Qty" value="' + esc(qty || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;min-width:0;" />' +
       '<input type="number" step="0.01" min="0" class="ret-dn-amt" placeholder="Amount" value="' + esc(amt || "") + '" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;min-width:0;" />' +
-      '<button type="button" class="ret-dn-remove" title="Remove" style="padding:8px 10px;border-radius:8px;border:1px solid #7f1d1d;background:#450a0a;color:#fecaca;font-size:12px;font-weight:700;cursor:pointer;">✕</button>'
-    );
+      '<button type="button" class="ret-dn-remove" title="Remove" style="padding:8px 10px;border-radius:8px;border:1px solid #7f1d1d;background:#450a0a;color:#fecaca;font-size:12px;font-weight:700;cursor:pointer;">✕</button>';
   }
 
   function recalcDnTotals() {
-    var totalQty = 0, totalAmt = 0;
-    document.querySelectorAll("#retDebitNotesList .ret-dn-row").forEach(function (row) {
-      totalQty += Number((row.querySelector(".ret-dn-qty") || {}).value) || 0;
-      totalAmt += Number((row.querySelector(".ret-dn-amt") || {}).value) || 0;
+    var q = 0, a = 0;
+    document.querySelectorAll("#retDebitNotesList .ret-dn-row").forEach(function (r) {
+      q += Number((r.querySelector(".ret-dn-qty") || {}).value) || 0;
+      a += Number((r.querySelector(".ret-dn-amt") || {}).value) || 0;
     });
     var qEl = document.getElementById("retTotalDebitQty");
     var aEl = document.getElementById("retTotalDebitAmount");
-    if (qEl) qEl.textContent = String(totalQty);
-    if (aEl) aEl.textContent = totalAmt.toFixed(2);
-    return { totalQty: totalQty, totalAmt: totalAmt };
+    if (qEl) qEl.textContent = String(q);
+    if (aEl) aEl.textContent = a.toFixed(2);
+    return { totalQty: q, totalAmt: a };
   }
 
-  function collectDnRows() {
-    var out = [];
-    document.querySelectorAll("#retDebitNotesList .ret-dn-row").forEach(function (row, idx) {
-      var no = ((row.querySelector(".ret-dn-no") || {}).value || "").trim();
-      var qty = Number((row.querySelector(".ret-dn-qty") || {}).value) || 0;
-      var amt = Number((row.querySelector(".ret-dn-amt") || {}).value) || 0;
-      if (no || qty > 0 || amt > 0) {
-        out.push({ debitNoteNo: no || ("DN-" + (idx + 1)), qty: qty, amount: amt });
-      }
-    });
-    return out;
-  }
-
-  function computeOverlayOffsets() {
-    var isMob = window.innerWidth <= 900;
-    if (isMob) return { top: 0, left: 0 };
-    var header = document.querySelector("header, .topbar, .app-header");
-    var rail = document.querySelector("aside, .sidebar, .side-nav, .nav-rail, .app-rail, .left-rail");
-    var top = 56;
-    var left = 62;
-    if (header) {
-      var hr = header.getBoundingClientRect();
-      if (hr.height > 20 && hr.height < 140 && hr.bottom > 0) top = Math.round(hr.bottom);
-    }
-    if (rail) {
-      var rr = rail.getBoundingClientRect();
-      if (rr.width > 20 && rr.width < 260 && rr.right > 0) left = Math.round(rr.right);
-    }
-    return { top: top, left: left };
-  }
-
-  function ensureShell() {
+  function ensureReturnShell() {
     var ov = document.getElementById("rtReturnGoodsOverlay");
-    if (!ov) {
-      ov = document.createElement("div");
-      ov.id = "rtReturnGoodsOverlay";
-      document.body.appendChild(ov);
-    }
-    var off = computeOverlayOffsets();
-    if (window.innerWidth <= 900) {
-      ov.style.cssText =
-        "position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100dvh;z-index:99990;background:#050a12;overflow:auto;padding:10px;display:block;pointer-events:auto;box-sizing:border-box;";
-    } else {
-      ov.style.cssText =
-        "position:fixed;top:" + off.top + "px;left:" + off.left + "px;right:0;bottom:0;z-index:99990;background:#050a12;overflow:auto;padding:16px 20px;display:block;pointer-events:auto;box-sizing:border-box;";
-    }
-
+    if (!ov) { ov = document.createElement("div"); ov.id = "rtReturnGoodsOverlay"; document.body.appendChild(ov); }
+    ov.style.setProperty("display", "block", "important");
+    ov.style.setProperty("pointer-events", "auto", "important");
     var panel = document.getElementById("returnGoodsPanel");
-    if (!panel) {
-      panel = document.createElement("section");
-      panel.id = "returnGoodsPanel";
-      panel.className = "c9-panel";
-      ov.appendChild(panel);
-    } else if (panel.parentElement !== ov) {
-      ov.appendChild(panel);
-    }
-
+    if (!panel) { panel = document.createElement("section"); panel.id = "returnGoodsPanel"; panel.className = "c9-panel"; ov.appendChild(panel); }
+    else if (panel.parentElement !== ov) ov.appendChild(panel);
     panel.classList.remove("c9-hidden", "hidden");
-    panel.style.cssText =
-      "padding:18px 20px;display:flex;flex-direction:column;gap:14px;background:#070e1a;border:1px solid #1e2d45;border-radius:12px;min-height:100%;width:100%;box-sizing:border-box;position:relative;z-index:2;pointer-events:auto;";
-
     if (!document.getElementById("btnRetTabAdd") || !document.getElementById("btnRetTabReport")) {
       panel.innerHTML =
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #1e2d45;padding-bottom:12px;">' +
@@ -5536,122 +3296,52 @@ aside a, aside button,
             '<button id="btnRetCloseDesktop" class="c9-btn" type="button">Close</button>' +
           '</div>' +
         '</div>' +
-        '<div id="retAddView" style="display:block;min-height:240px;background:#070e1a;"></div>' +
-        '<div id="retReportView" style="display:none;min-height:280px;background:#070e1a;"></div>';
-    } else {
-      var headerRow = panel.firstElementChild;
-      var btnWrap = headerRow ? (headerRow.lastElementChild || headerRow) : null;
-      if (btnWrap && !document.getElementById("btnRetCloseDesktop") && !document.getElementById("btnRetCloseMobile")) {
-        var closeBtn = document.createElement("button");
-        closeBtn.id = "btnRetCloseDesktop";
-        closeBtn.type = "button";
-        closeBtn.className = "c9-btn";
-        closeBtn.textContent = "Close";
-        btnWrap.appendChild(closeBtn);
-      }
+        '<div id="retAddView" style="display:block;background:#070e1a;"></div>' +
+        '<div id="retReportView" style="display:none;background:#070e1a;"></div>';
     }
-
-    var addV = document.getElementById("retAddView");
-    var repV = document.getElementById("retReportView");
-    if (!addV) { addV = document.createElement("div"); addV.id = "retAddView"; panel.appendChild(addV); }
-    if (!repV) { repV = document.createElement("div"); repV.id = "retReportView"; panel.appendChild(repV); }
-    return panel;
   }
 
-  function mountAddForm() {
+  function mountReturnAdd() {
     var addV = document.getElementById("retAddView");
-    if (!addV) return;
-    if (document.getElementById("retAddFormWrap")) return;
-
-    var dists = loadDistributors();
-    var opts = ['<option value="">-- Select Distributor --</option>'].concat(
-      dists.map(function (d) {
-        return '<option value="' + esc(d.name) + '">' + esc(d.name + (d.code ? " (" + d.code + ")" : "")) + '</option>';
-      })
-    ).join("");
-
+    if (!addV || document.getElementById("retAddFormWrap")) { syncDistributorDropdown(); return; }
     addV.innerHTML =
       '<div id="retAddFormWrap" style="display:flex;flex-direction:column;gap:14px;">' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:14px;">' +
-          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">1. Distributor Name' +
-            '<select id="retDistributorSelect" class="c9-select" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;">' + opts + '</select>' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">2. LR No' +
-            '<input id="retLrNo" type="text" placeholder="Enter LR Number" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">3. Transport Name' +
-            '<input id="retTransportName" type="text" placeholder="Enter Transport Name" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">6. Qty' +
-            '<input id="retQty" type="number" min="1" step="1" value="1" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-          '</label>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:14px;">' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">1. Distributor Name<select id="retDistributorSelect" class="c9-select" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;"></select></label>' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">2. LR No<input id="retLrNo" type="text" placeholder="Enter LR Number" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" /></label>' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">3. Transport Name<input id="retTransportName" type="text" placeholder="Enter Transport Name" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" /></label>' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:#cbd5e1;font-weight:600;">6. Qty<input id="retQty" type="number" min="1" step="1" value="1" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" /></label>' +
         '</div>' +
         '<div style="background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-            '<strong style="font-size:13px;color:#f8fafc;">4 & 5. Debit Note No, Qty & Amount (Multiple allowed)</strong>' +
-            '<button id="btnAddDebitNoteRow" type="button" class="c9-btn" style="padding:6px 12px;border-radius:8px;border:1px solid #3b82f6;background:#1d4ed8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Number</button>' +
-          '</div>' +
-          '<div id="retDnHeaderRow" style="display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;padding:0 2px;font-size:11px;font-weight:700;color:#93c5fd;text-transform:uppercase;">' +
-            '<span>Debit Note No</span><span>Qty</span><span>Amount</span><span style="width:34px;"></span>' +
-          '</div>' +
-          '<div id="retDebitNotesList" style="display:flex;flex-direction:column;gap:8px;">' +
-            '<div class="ret-dn-row" style="display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;align-items:center;">' + dnRowHtml("", "", "") + '</div>' +
-          '</div>' +
-          '<div id="retDnTotalsBar" style="display:flex;justify-content:flex-end;gap:18px;padding-top:6px;border-top:1px dashed #26354d;font-size:13px;color:#e2e8f0;">' +
-            '<span>Total Debit Note Qty: <strong id="retTotalDebitQty" style="color:#4ade80;">0</strong></span>' +
-            '<span>Total Debit Note Amount: <strong id="retTotalDebitAmount" style="color:#38bdf8;">0.00</strong></span>' +
-          '</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong style="font-size:13px;color:#f8fafc;">4 & 5. Debit Note No, Qty & Amount</strong><button id="btnAddDebitNoteRow" type="button" class="c9-btn" style="padding:6px 12px;border-radius:8px;border:1px solid #3b82f6;background:#1d4ed8;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Add Number</button></div>' +
+          '<div id="retDnHeaderRow" style="display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;font-size:11px;font-weight:700;color:#93c5fd;"><span>Debit Note No</span><span>Qty</span><span>Amount</span><span style="width:34px;"></span></div>' +
+          '<div id="retDebitNotesList" style="display:flex;flex-direction:column;gap:8px;"><div class="ret-dn-row" style="display:grid;grid-template-columns:1fr 120px 160px auto;gap:8px;align-items:center;">' + dnRowHtml("", "", "") + '</div></div>' +
+          '<div style="display:flex;justify-content:flex-end;gap:18px;padding-top:6px;border-top:1px dashed #26354d;font-size:13px;color:#e2e8f0;"><span>Total Qty: <strong id="retTotalDebitQty" style="color:#4ade80;">0</strong></span><span>Total Amount: <strong id="retTotalDebitAmount" style="color:#38bdf8;">0.00</strong></span></div>' +
         '</div>' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
-          '<span id="retFormMsg" style="font-size:12px;color:#94a3b8;">Details fill karke Submit dabayein — uske baad Barcode/Camera Scanner open hoga.</span>' +
-          '<button id="btnSubmitReturnHeader" type="button" class="c9-btn ok" style="padding:9px 20px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Submit</button>' +
-        '</div>' +
-        '<div id="retScannerSection" style="display:none;flex-direction:column;gap:12px;background:#09111e;border:1px solid #2563eb;border-radius:12px;padding:16px;">' +
-          '<div id="retActiveSummary" style="font-size:12px;color:#93c5fd;"></div>' +
-          '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">' +
-            '<input id="retManualEanInput" type="text" placeholder="Manual EAN Number feed karein / Scanner input" style="flex:1;min-width:240px;padding:9px 12px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
-            '<button id="btnAddManualEan" type="button" class="c9-btn ok" style="padding:9px 16px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Add EAN</button>' +
-            '<button id="btnFinishReturnBatch" type="button" class="c9-btn" style="padding:9px 16px;border-radius:8px;border:1px solid #3b82f6;background:#2563eb;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Save Return to Report</button>' +
-          '</div>' +
-          '<div style="overflow:auto;"><table class="c9-table" style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr><th>#</th><th>EAN</th><th>Code</th><th>Description</th><th>Qty</th><th>Action</th></tr></thead><tbody id="retScannedTbody"></tbody></table></div>' +
-        '</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><span id="retFormMsg" style="font-size:12px;color:#94a3b8;">Details fill karke Submit dabayein.</span><button id="btnSubmitReturnHeader" type="button" class="c9-btn ok" style="padding:9px 20px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Submit</button></div>' +
+        '<div id="retScannerSection" style="display:none;flex-direction:column;gap:12px;background:#09111e;border:1px solid #2563eb;border-radius:12px;padding:16px;"><div id="retActiveSummary" style="font-size:12px;color:#93c5fd;"></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><input id="retManualEanInput" type="text" placeholder="Manual EAN Number" style="flex:1;min-width:220px;padding:9px 12px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" /><button id="btnAddManualEan" type="button" class="c9-btn ok" style="padding:9px 16px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Add EAN</button><button id="btnFinishReturnBatch" type="button" class="c9-btn" style="padding:9px 16px;border-radius:8px;border:1px solid #3b82f6;background:#2563eb;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Save Return to Report</button></div><div style="overflow:auto;"><table class="c9-table" style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr><th>#</th><th>EAN</th><th>Code</th><th>Description</th><th>Qty</th><th>Action</th></tr></thead><tbody id="retScannedTbody"></tbody></table></div></div>' +
       '</div>';
+    syncDistributorDropdown();
   }
 
   function renderReport() {
     var rep = document.getElementById("retReportView");
     if (!rep) return;
-    var logs = loadLogs();
-    if (!logs.length) {
-      rep.innerHTML = '<div style="padding:22px;color:#94a3b8;text-align:center;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;font-size:13px;">Abhi koi Return Goods report record save nahi hua.</div>';
+    var logs = [];
+    try { logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch (e) {}
+    if (!Array.isArray(logs) || !logs.length) {
+      rep.innerHTML = '<div style="padding:20px;color:#94a3b8;text-align:center;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;">Abhi koi Return Goods report record save nahi hua.</div>';
       return;
     }
     var rows = logs.slice().reverse().map(function (entry, i) {
-      var dnText = (entry.debitNotes || []).map(function (d) {
-        return (d.debitNoteNo || "DN") + " (Qty: " + (Number(d.qty) || 0) + ", ₹" + (Number(d.amount) || 0).toFixed(2) + ")";
-      }).join(", ");
-      return (
-        '<tr>' +
-          '<td>' + (i + 1) + '</td>' +
-          '<td>' + esc(entry.date || "") + '</td>' +
-          '<td><strong>' + esc(entry.distributor || "") + '</strong></td>' +
-          '<td>' + esc(entry.lrNo || "-") + '</td>' +
-          '<td>' + esc(entry.transportName || "-") + '</td>' +
-          '<td>' + esc(dnText || "-") + '</td>' +
-          '<td><strong>' + esc(entry.qty || 0) + '</strong></td>' +
-          '<td><strong>₹' + (Number(entry.totalDebitAmount) || 0).toFixed(2) + '</strong></td>' +
-        '</tr>'
-      );
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(entry.date || "") + '</td><td><strong>' + esc(entry.distributor || "") + '</strong></td><td>' + esc(entry.lrNo || "-") + '</td><td>' + esc(entry.transportName || "-") + '</td><td><strong>' + esc(entry.qty || 0) + '</strong></td><td><strong>₹' + (Number(entry.totalDebitAmount) || 0).toFixed(2) + '</strong></td></tr>';
     }).join("");
-    rep.innerHTML =
-      '<div style="overflow:auto;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:10px;">' +
-        '<table class="c9-table" style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr><th>#</th><th>Date</th><th>Distributor</th><th>LR No</th><th>Transport</th><th>Debit Notes</th><th>Qty</th><th>Amount</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-      '</div>';
+    rep.innerHTML = '<div style="overflow:auto;background:#0b1322;border:1px solid #1e2d45;border-radius:10px;padding:10px;"><table class="c9-table" style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr><th>#</th><th>Date</th><th>Distributor</th><th>LR No</th><th>Transport</th><th>Qty</th><th>Amount</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
 
-  function applyMode(mode) {
+  function switchReturnMode(mode) {
     state.mode = mode === "report" ? "report" : "add";
-    ensureShell();
+    ensureReturnShell();
     var addV = document.getElementById("retAddView");
     var repV = document.getElementById("retReportView");
     var tabAdd = document.getElementById("btnRetTabAdd");
@@ -5662,7 +3352,7 @@ aside a, aside button,
       if (tabRep) tabRep.className = "c9-btn ok";
       if (tabAdd) tabAdd.className = "c9-btn";
     } else {
-      mountAddForm();
+      mountReturnAdd();
       if (repV) repV.style.display = "none";
       if (addV) addV.style.display = "block";
       if (tabAdd) tabAdd.className = "c9-btn ok";
@@ -5673,33 +3363,23 @@ aside a, aside button,
   document.addEventListener("click", function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
-    if (t.closest("#btnRetCloseDesktop") || t.closest("#btnRetCloseMobile")) {
-      e.preventDefault();
-      var ov = document.getElementById("rtReturnGoodsOverlay");
-      if (ov) ov.style.display = "none";
-      return;
-    }
-    if (t.closest("#rtBtnReturnGoods")) {
+    if (t.closest("#rtBtnReturnGoods, [data-open-return], [data-action='return-goods']")) {
       e.preventDefault();
       if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      applyMode("add");
+      userOpenedReturn = true;
+      switchReturnMode("add");
       return;
     }
-    if (t.closest("#btnRetTabAdd")) {
+    if (t.closest("#btnRetCloseDesktop, #btnRetCloseMobile")) {
       e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      applyMode("add");
+      userOpenedReturn = false;
+      hideReturnOverlay();
       return;
     }
-    if (t.closest("#btnRetTabReport")) {
-      e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-      applyMode("report");
-      return;
-    }
+    if (t.closest("#btnRetTabAdd")) { e.preventDefault(); switchReturnMode("add"); return; }
+    if (t.closest("#btnRetTabReport")) { e.preventDefault(); switchReturnMode("report"); return; }
     if (t.closest("#btnAddDebitNoteRow")) {
       e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
       var list = document.getElementById("retDebitNotesList");
       if (list) {
         var r = document.createElement("div");
@@ -5715,35 +3395,19 @@ aside a, aside button,
     if (rm) {
       var list2 = document.getElementById("retDebitNotesList");
       var row2 = rm.closest(".ret-dn-row");
-      if (list2 && row2 && list2.querySelectorAll(".ret-dn-row").length > 1) {
-        row2.remove();
-        recalcDnTotals();
-      }
+      if (list2 && row2 && list2.querySelectorAll(".ret-dn-row").length > 1) { row2.remove(); recalcDnTotals(); }
       return;
     }
     if (t.closest("#btnSubmitReturnHeader")) {
       e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
       var dist = (document.getElementById("retDistributorSelect") || {}).value || "";
       var lrNo = ((document.getElementById("retLrNo") || {}).value || "").trim();
       var transport = ((document.getElementById("retTransportName") || {}).value || "").trim();
       var qty = Number((document.getElementById("retQty") || {}).value) || 0;
       var totals = recalcDnTotals();
       var msg = document.getElementById("retFormMsg");
-      if (!dist) {
-        if (msg) { msg.textContent = "Distributor select karein."; msg.style.color = "#f87171"; }
-        return;
-      }
-      state.batch = {
-        date: new Date().toISOString().slice(0, 10),
-        distributor: dist,
-        lrNo: lrNo,
-        transportName: transport,
-        qty: qty || totals.totalQty || 1,
-        debitNotes: collectDnRows(),
-        totalDebitQty: totals.totalQty,
-        totalDebitAmount: totals.totalAmt
-      };
+      if (!dist) { if (msg) { msg.textContent = "Distributor select karein."; msg.style.color = "#f87171"; } return; }
+      state.batch = { date: new Date().toISOString().slice(0, 10), distributor: dist, lrNo: lrNo, transportName: transport, qty: qty || totals.totalQty || 1, totalDebitAmount: totals.totalAmt };
       var sec = document.getElementById("retScannerSection");
       var sum = document.getElementById("retActiveSummary");
       if (sec) sec.style.display = "flex";
@@ -5752,88 +3416,108 @@ aside a, aside button,
     }
     if (t.closest("#btnAddManualEan")) {
       e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
       if (!state.batch) { alert("Pehle Submit karein."); return; }
       var inp = document.getElementById("retManualEanInput");
       var val = (inp ? inp.value : "").trim();
       if (!val) return;
       var ex = state.items.find(function (x) { return x.ean === val; });
       if (ex) ex.scannedQty += 1;
-      else {
-        var m = lookupMat(val);
-        state.items.push({ ean: val, code: m.code, desc: m.desc, scannedQty: 1 });
-      }
+      else state.items.push({ ean: val, code: "MAT-" + (val.slice(-4) || "0000"), desc: "Returned Item", scannedQty: 1 });
       if (inp) inp.value = "";
       var tb = document.getElementById("retScannedTbody");
-      if (tb) {
-        tb.innerHTML = state.items.map(function (it, i) {
-          return '<tr><td>' + (i + 1) + '</td><td>' + esc(it.ean) + '</td><td>' + esc(it.code) + '</td><td>' + esc(it.desc) + '</td><td>' + esc(it.scannedQty) + '</td><td><button type="button" data-ret-del-ean="' + i + '">✕</button></td></tr>';
-        }).join("");
-      }
+      if (tb) tb.innerHTML = state.items.map(function (it, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(it.ean) + '</td><td>' + esc(it.code) + '</td><td>' + esc(it.desc) + '</td><td>' + esc(it.scannedQty) + '</td><td><button type="button" data-ret-del-ean="' + i + '">✕</button></td></tr>'; }).join("");
       return;
     }
     var delEan = t.closest("button[data-ret-del-ean]");
-    if (delEan) {
-      state.items.splice(Number(delEan.getAttribute("data-ret-del-ean")), 1);
-      return;
-    }
+    if (delEan) { state.items.splice(Number(delEan.getAttribute("data-ret-del-ean")), 1); return; }
     if (t.closest("#btnFinishReturnBatch")) {
       e.preventDefault();
-      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
       if (!state.batch) return;
-      var logs = loadLogs();
-      logs.push({
-        date: state.batch.date,
-        distributor: state.batch.distributor,
-        lrNo: state.batch.lrNo,
-        transportName: state.batch.transportName,
-        qty: state.batch.qty,
-        debitNotes: state.batch.debitNotes,
-        totalDebitQty: state.batch.totalDebitQty,
-        totalDebitAmount: state.batch.totalDebitAmount,
-        scannedItems: state.items.slice()
-      });
-      saveLogs(logs);
-      state.batch = null;
-      state.items = [];
+      var logs = [];
+      try { logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch (e) {}
+      if (!Array.isArray(logs)) logs = [];
+      logs.push({ date: state.batch.date, distributor: state.batch.distributor, lrNo: state.batch.lrNo, transportName: state.batch.transportName, qty: state.batch.qty, totalDebitAmount: state.batch.totalDebitAmount, scannedItems: state.items.slice() });
+      try { localStorage.setItem(LOG_KEY, JSON.stringify(logs)); } catch (e) {}
+      state.batch = null; state.items = [];
       var wrap = document.getElementById("retAddFormWrap");
       if (wrap) wrap.remove();
-      applyMode("report");
+      switchReturnMode("report");
+      return;
+    }
+    if (t.closest("#rtBtnDistAddOpen")) {
+      var card = document.getElementById("rtDistFormCard");
+      if (card) { document.getElementById("rtDistEditIdx").value = "-1"; ["rtDistCode","rtDistName","rtDistCity","rtDistAddress","rtDistMobile","rtDistEmail"].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ""; }); card.style.display = "block"; }
+      return;
+    }
+    if (t.closest("#rtBtnDistCancel")) {
+      var card2 = document.getElementById("rtDistFormCard");
+      if (card2) card2.style.display = "none";
+      return;
+    }
+    if (t.closest("#rtBtnDistSave")) {
+      var idx = Number((document.getElementById("rtDistEditIdx") || {}).value);
+      var rec = {
+        code: ((document.getElementById("rtDistCode") || {}).value || "").trim(),
+        name: ((document.getElementById("rtDistName") || {}).value || "").trim(),
+        city: ((document.getElementById("rtDistCity") || {}).value || "").trim(),
+        address: ((document.getElementById("rtDistAddress") || {}).value || "").trim(),
+        mobile: ((document.getElementById("rtDistMobile") || {}).value || "").trim(),
+        email: ((document.getElementById("rtDistEmail") || {}).value || "").trim()
+      };
+      if (!rec.code || !rec.name) { alert("Customer Code aur Distributor Name zaroori hain."); return; }
+      var list = loadDistMaster();
+      if (!isNaN(idx) && idx >= 0 && list[idx]) list[idx] = rec; else list.push(rec);
+      saveDistMaster(list);
+      var card3 = document.getElementById("rtDistFormCard");
+      if (card3) card3.style.display = "none";
+      renderDistTable();
+      return;
+    }
+    var ed = t.closest("button[data-dist-edit]");
+    if (ed) {
+      var idxE = Number(ed.getAttribute("data-dist-edit"));
+      var listE = loadDistMaster();
+      var rE = listE[idxE];
+      var cardE = document.getElementById("rtDistFormCard");
+      if (rE && cardE) {
+        document.getElementById("rtDistEditIdx").value = String(idxE);
+        document.getElementById("rtDistCode").value = rE.code || "";
+        document.getElementById("rtDistName").value = rE.name || "";
+        document.getElementById("rtDistCity").value = rE.city || "";
+        document.getElementById("rtDistAddress").value = rE.address || "";
+        document.getElementById("rtDistMobile").value = rE.mobile || "";
+        document.getElementById("rtDistEmail").value = rE.email || "";
+        cardE.style.display = "block";
+      }
+      return;
+    }
+    var dl = t.closest("button[data-dist-del]");
+    if (dl) {
+      var idxD = Number(dl.getAttribute("data-dist-del"));
+      var listD = loadDistMaster();
+      if (!isNaN(idxD) && listD[idxD] && confirm("Is distributor record ko delete karna hai?")) {
+        listD.splice(idxD, 1);
+        saveDistMaster(listD);
+        renderDistTable();
+      }
       return;
     }
   }, true);
 
-  window.addEventListener("resize", function () {
-    var ov = document.getElementById("rtReturnGoodsOverlay");
-    if (ov && ov.style.display !== "none") ensureShell();
-  });
-})();
+  document.addEventListener("input", function (e) {
+    if (e.target && e.target.id === "rtDistSearch") renderDistTable();
+    if (e.target && e.target.classList && (e.target.classList.contains("ret-dn-qty") || e.target.classList.contains("ret-dn-amt"))) recalcDnTotals();
+  }, true);
 
-</script>
-<script id="rtRemoveEntryLockV80">
-
-;(function () {
-  if (window.__rtRemoveEntryLockV80) return;
-  window.__rtRemoveEntryLockV80 = true;
-
-  function clearLock() {
-    var gate = document.getElementById("rtStartupPasswordGate");
-    if (gate) {
-      try { gate.remove(); } catch (e) { gate.style.display = "none"; }
-    }
-    try {
-      document.documentElement.style.overflow = "";
-      if (document.body) document.body.style.overflow = "";
-    } catch (e) {}
+  function startup() {
+    if (!userOpenedReturn) hideReturnOverlay();
+    renderDistTable();
+    syncDistributorDropdown();
   }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", clearLock);
-  } else {
-    clearLock();
-  }
-  setTimeout(clearLock, 50);
-  setTimeout(clearLock, 400);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startup);
+  else startup();
+  setTimeout(startup, 300);
+  setTimeout(startup, 1000);
 })();
 
 </script>
