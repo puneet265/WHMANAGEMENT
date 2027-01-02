@@ -711,3 +711,1115 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();
+
+
+;(function () {
+  if (window.__rtUploadEanColV101) return;
+  window.__rtUploadEanColV101 = true;
+
+  var EAN_MAP_KEY = "rt_c9_upload_ean_map_v101";
+
+  function loadMap() {
+    try {
+      var raw = window.__rtSafeStorage ? window.__rtSafeStorage.get(EAN_MAP_KEY) : localStorage.getItem(EAN_MAP_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === "object") ? obj : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveMap(obj) {
+    try {
+      var raw = JSON.stringify(obj);
+      if (window.__rtSafeStorage) window.__rtSafeStorage.set(EAN_MAP_KEY, raw);
+      else localStorage.setItem(EAN_MAP_KEY, raw);
+    } catch (e) {}
+  }
+
+  function rowKey(tr, cells) {
+    var rack = (cells[3] || "").trim();
+    var shelf = (cells[4] || "").trim();
+    var sku = (cells[5] || "").trim();
+    return (rack + "|" + shelf + "|" + sku).toUpperCase();
+  }
+
+  function addEanColumnToUploadTable() {
+    // Update visible "Columns: ..." hint line if present
+    document.querySelectorAll("p, div, span").forEach(function (el) {
+      if (el.children.length === 0 && /Columns:\s*plant,\s*location,\s*zone,\s*rack_no/i.test(el.textContent || "")) {
+        if (!/ean_number/i.test(el.textContent)) {
+          el.textContent = (el.textContent || "").trim() + ", ean_number";
+        }
+      }
+    });
+
+    var tables = Array.from(document.querySelectorAll("table"));
+    var targetTable = null;
+    for (var i = 0; i < tables.length; i++) {
+      var txt = (tables[i].textContent || "").toUpperCase();
+      if (txt.indexOf("RACK NO") !== -1 && txt.indexOf("SKU") !== -1 && txt.indexOf("PHYSICAL QTY") !== -1) {
+        targetTable = tables[i];
+        break;
+      }
+    }
+    if (!targetTable) return;
+
+    var theadRow = targetTable.querySelector("thead tr");
+    if (!theadRow) return;
+
+    var ths = Array.from(theadRow.children);
+    var skuIdx = ths.findIndex(function (th) { return /^sku$/i.test((th.textContent || "").trim()); });
+    if (skuIdx === -1) skuIdx = 5;
+
+    var existingEanIdx = ths.findIndex(function (th) { return /ean/i.test((th.textContent || "").trim()); });
+    if (existingEanIdx === -1) {
+      var th = document.createElement("th");
+      th.id = "rtUploadEanColHeader";
+      th.textContent = "EAN NUMBER";
+      var refTh = ths[skuIdx + 1] || null;
+      theadRow.insertBefore(th, refTh);
+      existingEanIdx = skuIdx + 1;
+    }
+
+    var map = loadMap();
+    var tbody = targetTable.querySelector("tbody");
+    if (!tbody) return;
+
+    Array.from(tbody.querySelectorAll("tr")).forEach(function (tr) {
+      if (tr.querySelector("td[colspan]")) return;
+      if (tr.querySelector(".rt-upload-ean-cell")) return;
+
+      var cells = Array.from(tr.children).map(function (td) { return (td.textContent || "").trim(); });
+      var key = rowKey(tr, cells);
+      var savedVal = (key && map[key]) || "";
+
+      var td = document.createElement("td");
+      td.className = "rt-upload-ean-cell";
+      var inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "rt-upload-ean-input";
+      inp.placeholder = "Enter EAN";
+      inp.value = savedVal;
+      inp.setAttribute("data-rt-ean-key", key);
+      inp.addEventListener("input", function () {
+        var m = loadMap();
+        m[key] = inp.value.trim();
+        saveMap(m);
+      });
+      td.appendChild(inp);
+
+      var refTd = tr.children[existingEanIdx] || null;
+      tr.insertBefore(td, refTd);
+    });
+  }
+
+  function init() {
+    addEanColumnToUploadTable();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 180); });
+  } else {
+    setTimeout(init, 180);
+  }
+  setTimeout(init, 700);
+  setTimeout(init, 1600);
+
+  if (typeof MutationObserver !== "undefined") {
+    var obs = new MutationObserver(function () {
+      setTimeout(addEanColumnToUploadTable, 80);
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+
+
+
+;(function () {
+  if (window.__rtMatRemoveStockV102) return;
+  window.__rtMatRemoveStockV102 = true;
+
+  function removeMaterialMasterStockColumn() {
+    var tables = Array.from(document.querySelectorAll("table"));
+    tables.forEach(function (tbl) {
+      var headRow = tbl.querySelector("thead tr");
+      if (!headRow) return;
+      var ths = Array.from(headRow.children);
+      var headerText = ths.map(function (th) { return (th.textContent || "").trim().toUpperCase(); });
+      var hasMatMarker = headerText.some(function (t) {
+        return t.indexOf("EAN") !== -1 || t.indexOf("PART OF DBM") !== -1 || t.indexOf("MATERIAL CODE") !== -1;
+      });
+      if (!hasMatMarker) return;
+
+      var stockIdx = headerText.findIndex(function (t) { return /^STOCK$/.test(t); });
+      if (stockIdx === -1) return;
+
+      var th = ths[stockIdx];
+      if (th) {
+        th.setAttribute("data-rt-mat-stock-col", "1");
+        th.style.setProperty("display", "none", "important");
+      }
+
+      var tbody = tbl.querySelector("tbody");
+      if (!tbody) return;
+      Array.from(tbody.querySelectorAll("tr")).forEach(function (tr) {
+        if (tr.querySelector("td[colspan]")) return;
+        var td = tr.children[stockIdx];
+        if (td) {
+          td.setAttribute("data-rt-mat-stock-cell", "1");
+          td.style.setProperty("display", "none", "important");
+        }
+      });
+    });
+  }
+
+  function init() {
+    removeMaterialMasterStockColumn();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 160); });
+  } else {
+    setTimeout(init, 160);
+  }
+  setTimeout(init, 700);
+  setTimeout(init, 1600);
+
+  if (typeof MutationObserver !== "undefined") {
+    var obs = new MutationObserver(function () {
+      setTimeout(removeMaterialMasterStockColumn, 80);
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+
+
+
+;(function () {
+  if (window.__rtMatActionFixV103) return;
+  window.__rtMatActionFixV103 = true;
+
+  function fixMaterialMasterActionLayout() {
+    var tables = Array.from(document.querySelectorAll("table"));
+    tables.forEach(function (tbl) {
+      var headRow = tbl.querySelector("thead tr");
+      if (!headRow) return;
+      var ths = Array.from(headRow.children);
+      var headers = ths.map(function (th) { return (th.textContent || "").trim().toUpperCase(); });
+      var isMat = headers.some(function (h) { return h.indexOf("EAN") !== -1 || h.indexOf("PART OF DBM") !== -1; });
+      if (!isMat) return;
+
+      tbl.setAttribute("data-rt-mat-table", "1");
+
+      // Ensure STOCK column stays hidden
+      var stockIdx = headers.findIndex(function (h) { return /^STOCK$/.test(h); });
+      if (stockIdx !== -1) {
+        ths[stockIdx].style.setProperty("display", "none", "important");
+      }
+
+      var actionIdx = headers.findIndex(function (h) { return /^ACTION/.test(h); });
+      if (actionIdx === -1) return;
+
+      var tbody = tbl.querySelector("tbody");
+      if (!tbody) return;
+
+      Array.from(tbody.querySelectorAll("tr")).forEach(function (tr) {
+        if (tr.querySelector("td[colspan]")) return;
+        if (stockIdx !== -1 && tr.children[stockIdx]) {
+          tr.children[stockIdx].style.setProperty("display", "none", "important");
+        }
+
+        var tds = Array.from(tr.children);
+        // Find buttons (Edit/Delete) wherever they shifted (often in td after ACTION)
+        var actionButtons = [];
+        tds.forEach(function (td) {
+          var btns = Array.from(td.querySelectorAll("button"));
+          btns.forEach(function (b) {
+            var bt = (b.textContent || "").trim().toLowerCase();
+            if (bt === "edit" || bt === "delete" || bt === "clear") {
+              actionButtons.push(b);
+            }
+          });
+        });
+
+        // Remove extra trailing empty cells beyond header count
+        while (tr.children.length > ths.length) {
+          var last = tr.lastElementChild;
+          if (last && !(last.textContent || "").trim() && !last.querySelector("button, input")) {
+            last.remove();
+          } else {
+            break;
+          }
+        }
+
+        // Pad missing cells up to actionIdx
+        while (tr.children.length <= actionIdx) {
+          tr.appendChild(document.createElement("td"));
+        }
+
+        var targetTd = tr.children[actionIdx];
+        if (actionButtons.length) {
+          var wrap = targetTd.querySelector(".rt-mat-action-wrap");
+          if (!wrap) {
+            wrap = document.createElement("div");
+            wrap.className = "rt-mat-action-wrap";
+            targetTd.innerHTML = "";
+            targetTd.appendChild(wrap);
+          }
+          actionButtons.forEach(function (b) {
+            if (b.parentElement !== wrap) wrap.appendChild(b);
+          });
+        }
+
+        // Hide any stray extra column after ACTION
+        for (var i = actionIdx + 1; i < tr.children.length; i++) {
+          var extraTd = tr.children[i];
+          if (!(extraTd.textContent || "").trim() && !extraTd.querySelector("input")) {
+            extraTd.style.setProperty("display", "none", "important");
+          }
+        }
+      });
+
+      // Also hide stray header after ACTION if empty
+      for (var hIdx = actionIdx + 1; hIdx < ths.length; hIdx++) {
+        if (!(ths[hIdx].textContent || "").trim()) {
+          ths[hIdx].style.setProperty("display", "none", "important");
+        }
+      }
+    });
+  }
+
+  function init() {
+    fixMaterialMasterActionLayout();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 160); });
+  } else {
+    setTimeout(init, 160);
+  }
+  setTimeout(init, 650);
+  setTimeout(init, 1500);
+
+  if (typeof MutationObserver !== "undefined") {
+    var obs = new MutationObserver(function () {
+      setTimeout(fixMaterialMasterActionLayout, 80);
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+
+
+
+;(function () {
+  if (window.__rtUploadReadonlyV104) return;
+  window.__rtUploadReadonlyV104 = true;
+
+  var EAN_MAP_KEY = "rt_c9_upload_ean_map_v101";
+  var activeEditRow = null;
+
+  function loadMap() {
+    try {
+      var raw = window.__rtSafeStorage ? window.__rtSafeStorage.get(EAN_MAP_KEY) : localStorage.getItem(EAN_MAP_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === "object") ? obj : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveMap(obj) {
+    try {
+      var raw = JSON.stringify(obj);
+      if (window.__rtSafeStorage) window.__rtSafeStorage.set(EAN_MAP_KEY, raw);
+      else localStorage.setItem(EAN_MAP_KEY, raw);
+    } catch (e) {}
+  }
+
+  function findUploadTable() {
+    var tables = Array.from(document.querySelectorAll("table"));
+    for (var i = 0; i < tables.length; i++) {
+      var txt = (tables[i].textContent || "").toUpperCase();
+      if (txt.indexOf("RACK NO") !== -1 && txt.indexOf("SKU") !== -1 && txt.indexOf("PHYSICAL QTY") !== -1) {
+        return tables[i];
+      }
+    }
+    return null;
+  }
+
+  function lockRowsReadOnly() {
+    var tbl = findUploadTable();
+    if (!tbl) return;
+    tbl.setAttribute("data-rt-upload-readonly", "1");
+
+    var tbody = tbl.querySelector("tbody");
+    if (!tbody) return;
+
+    Array.from(tbody.querySelectorAll("tr")).forEach(function (tr) {
+      if (tr.querySelector("td[colspan]")) return;
+      var isEditing = tr.getAttribute("data-rt-row-editing") === "1";
+
+      tr.removeAttribute("contenteditable");
+      Array.from(tr.children).forEach(function (td) {
+        if (!isEditing) {
+          td.removeAttribute("contenteditable");
+          if (td.getAttribute("data-rt-was-ce") === "1") {
+            td.setAttribute("data-rt-locked-ce", "1");
+          }
+        }
+        td.querySelectorAll("input:not(.rt-upload-ean-input), select, textarea").forEach(function (ctrl) {
+          if (!isEditing) {
+            ctrl.setAttribute("disabled", "disabled");
+            ctrl.setAttribute("readonly", "readonly");
+          } else {
+            ctrl.removeAttribute("disabled");
+            ctrl.removeAttribute("readonly");
+          }
+        });
+      });
+
+      var eanInp = tr.querySelector(".rt-upload-ean-input");
+      if (eanInp) {
+        if (isEditing) {
+          eanInp.removeAttribute("readonly");
+        } else {
+          eanInp.setAttribute("readonly", "readonly");
+        }
+      }
+    });
+  }
+
+  function openEditModalForRow(tr) {
+    if (!tr) return;
+    activeEditRow = tr;
+    var cells = Array.from(tr.children);
+    var eanInp = tr.querySelector(".rt-upload-ean-input");
+    var eanVal = eanInp ? eanInp.value : (cells[6] ? cells[6].textContent.trim() : "");
+    var skuVal = cells[5] ? cells[5].textContent.trim() : "";
+    var capVal = cells[9] ? cells[9].textContent.trim() : "";
+    var physVal = cells[10] ? cells[10].textContent.trim() : "";
+
+    var modal = document.getElementById("rtUploadEditModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "rtUploadEditModal";
+      modal.innerHTML =
+        '<div style="width:100%;max-width:400px;background:#0b1322;border:1px solid #2a4163;border-radius:12px;padding:18px;color:#f8fafc;display:flex;flex-direction:column;gap:12px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+            '<strong style="font-size:15px;">Edit Row</strong>' +
+            '<button id="rtUpEditCancel" type="button" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#fff;cursor:pointer;">Cancel</button>' +
+          '</div>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;">SKU' +
+            '<input id="rtUpEditSku" type="text" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
+          '</label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;">EAN Number' +
+            '<input id="rtUpEditEan" type="text" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
+          '</label>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+            '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;">Capacity' +
+              '<input id="rtUpEditCap" type="text" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
+            '</label>' +
+            '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;">Physical Qty' +
+              '<input id="rtUpEditPhys" type="text" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
+            '</label>' +
+          '</div>' +
+          '<button id="rtUpEditSave" type="button" style="padding:9px 14px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-weight:700;cursor:pointer;">Save Changes</button>' +
+        '</div>';
+      document.body.appendChild(modal);
+    }
+
+    document.getElementById("rtUpEditSku").value = skuVal;
+    document.getElementById("rtUpEditEan").value = eanVal;
+    document.getElementById("rtUpEditCap").value = capVal;
+    document.getElementById("rtUpEditPhys").value = physVal;
+    modal.classList.add("is-open");
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    var tbl = findUploadTable();
+    if (tbl && tbl.contains(t)) {
+      var btn = t.closest("button");
+      if (btn && /^edit$/i.test((btn.textContent || "").trim())) {
+        e.preventDefault();
+        if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+        var tr = btn.closest("tr");
+        openEditModalForRow(tr);
+        return;
+      }
+      var trCell = t.closest("tbody tr");
+      if (trCell && trCell.getAttribute("data-rt-row-editing") !== "1" && !btn) {
+        // Prevent accidental inline editing on row click
+        if (t.tagName === "INPUT" || t.getAttribute("contenteditable")) {
+          e.preventDefault();
+        }
+      }
+    }
+
+    if (t.closest("#rtUpEditCancel")) {
+      e.preventDefault();
+      var m = document.getElementById("rtUploadEditModal");
+      if (m) m.classList.remove("is-open");
+      activeEditRow = null;
+      return;
+    }
+
+    if (t.closest("#rtUpEditSave")) {
+      e.preventDefault();
+      if (activeEditRow) {
+        var cells = Array.from(activeEditRow.children);
+        var skuNew = document.getElementById("rtUpEditSku").value.trim();
+        var eanNew = document.getElementById("rtUpEditEan").value.trim();
+        var capNew = document.getElementById("rtUpEditCap").value.trim();
+        var physNew = document.getElementById("rtUpEditPhys").value.trim();
+
+        if (cells[5]) cells[5].textContent = skuNew;
+        var eanInp = activeEditRow.querySelector(".rt-upload-ean-input");
+        if (eanInp) {
+          eanInp.value = eanNew;
+          var key = eanInp.getAttribute("data-rt-ean-key");
+          if (key) {
+            var map = loadMap();
+            map[key] = eanNew;
+            saveMap(map);
+          }
+        }
+        if (cells[9]) cells[9].textContent = capNew;
+        if (cells[10]) cells[10].textContent = physNew;
+      }
+      var m2 = document.getElementById("rtUploadEditModal");
+      if (m2) m2.classList.remove("is-open");
+      activeEditRow = null;
+      lockRowsReadOnly();
+    }
+  }, true);
+
+  document.addEventListener("keydown", function (e) {
+    var tbl = findUploadTable();
+    if (!tbl || !tbl.contains(e.target)) return;
+    var tr = e.target.closest && e.target.closest("tbody tr");
+    if (tr && tr.getAttribute("data-rt-row-editing") !== "1") {
+      if (e.target.tagName === "INPUT" || e.target.getAttribute("contenteditable")) {
+        e.preventDefault();
+      }
+    }
+  }, true);
+
+  function init() {
+    lockRowsReadOnly();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 200); });
+  } else {
+    setTimeout(init, 200);
+  }
+  setTimeout(init, 800);
+  setTimeout(init, 1800);
+
+  if (typeof MutationObserver !== "undefined") {
+    var obs = new MutationObserver(function () {
+      setTimeout(lockRowsReadOnly, 90);
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+
+
+
+;(function () {
+  if (window.__rtUploadAddCsvV105) return;
+  window.__rtUploadAddCsvV105 = true;
+
+  var EAN_MAP_KEY = "rt_c9_upload_ean_map_v101";
+
+  function loadMap() {
+    try {
+      var raw = window.__rtSafeStorage ? window.__rtSafeStorage.get(EAN_MAP_KEY) : localStorage.getItem(EAN_MAP_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === "object") ? obj : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveMap(obj) {
+    try {
+      var raw = JSON.stringify(obj);
+      if (window.__rtSafeStorage) window.__rtSafeStorage.set(EAN_MAP_KEY, raw);
+      else localStorage.setItem(EAN_MAP_KEY, raw);
+    } catch (e) {}
+  }
+
+  function csvEscape(v) {
+    var s = String(v == null ? "" : v);
+    if (/[",\n\r]/.test(s)) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  function findUploadTable() {
+    var tables = Array.from(document.querySelectorAll("table"));
+    for (var i = 0; i < tables.length; i++) {
+      var txt = (tables[i].textContent || "").toUpperCase();
+      if (txt.indexOf("RACK NO") !== -1 && txt.indexOf("SKU") !== -1 && txt.indexOf("PHYSICAL QTY") !== -1) {
+        return tables[i];
+      }
+    }
+    return null;
+  }
+
+  function getTableHeaders(tbl) {
+    var ths = tbl && tbl.querySelector("thead tr") ? Array.from(tbl.querySelector("thead tr").children) : [];
+    return ths.map(function (th) { return (th.textContent || "").trim(); });
+  }
+
+  function openAddModal() {
+    var tbl = findUploadTable();
+    var headers = tbl ? getTableHeaders(tbl) : [
+      "PLANT", "LOCATION", "ZONE", "RACK NO", "SHEVELS NO", "SKU",
+      "EAN NUMBER", "ARTICLE", "MRP", "TOTAL QTY CAPACITY IN RACKS", "PHYSICAL QTY", "LAST UPDATE"
+    ];
+
+    var modal = document.getElementById("rtUploadAddModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "rtUploadAddModal";
+      modal.innerHTML =
+        '<div id="rtUploadAddCard">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+            '<strong style="font-size:15px;">+ Add Data (Revised Table)</strong>' +
+            '<button id="rtUpAddCancel" type="button" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#fff;cursor:pointer;">Close</button>' +
+          '</div>' +
+          '<form id="rtUpAddForm" style="display:flex;flex-direction:column;gap:12px;">' +
+            '<div id="rtUpAddFields" class="rt-up-grid"></div>' +
+            '<div style="display:flex;justify-content:flex-end;gap:8px;">' +
+              '<button id="rtUpAddSave" type="submit" style="padding:9px 16px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-weight:700;cursor:pointer;">Add Row</button>' +
+            '</div>' +
+          '</form>' +
+        '</div>';
+      document.body.appendChild(modal);
+    }
+
+    var fieldsWrap = document.getElementById("rtUpAddFields");
+    if (fieldsWrap) {
+      var editableHeaders = headers.filter(function (h) { return !/^action$/i.test(h) && h !== ""; });
+      fieldsWrap.innerHTML = editableHeaders.map(function (h, idx) {
+        var isLastUpdate = /last\s*update/i.test(h);
+        var nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
+        var defVal = isLastUpdate ? nowStr : "";
+        return '<label class="rt-up-field">' + h +
+          '<input type="text" data-rt-add-idx="' + idx + '" data-rt-add-label="' + h.replace(/"/g, "&quot;") + '" value="' + defVal + '" placeholder="Enter ' + h + '" />' +
+        '</label>';
+      }).join("");
+    }
+
+    modal.classList.add("is-open");
+  }
+
+  function addRowFromModal() {
+    var tbl = findUploadTable();
+    if (!tbl) return;
+    var tbody = tbl.querySelector("tbody");
+    if (!tbody) return;
+
+    var headers = getTableHeaders(tbl);
+    var inputs = Array.from(document.querySelectorAll("#rtUpAddFields input[data-rt-add-label]"));
+    var valuesByLabel = {};
+    inputs.forEach(function (inp) {
+      valuesByLabel[(inp.getAttribute("data-rt-add-label") || "").toUpperCase()] = inp.value.trim();
+    });
+
+    var tr = document.createElement("tr");
+    headers.forEach(function (h) {
+      var td = document.createElement("td");
+      var hu = h.toUpperCase();
+      if (/^action$/i.test(h)) {
+        td.innerHTML = '<div class="rt-mat-action-wrap"><button type="button" class="btn-edit">Edit</button><button type="button" class="btn-delete">Clear</button></div>';
+      } else if (/ean/i.test(hu)) {
+        var rack = valuesByLabel["RACK NO"] || "";
+        var shelf = valuesByLabel["SHEVELS NO"] || valuesByLabel["SHELVES NO"] || "";
+        var sku = valuesByLabel["SKU"] || "";
+        var key = (rack + "|" + shelf + "|" + sku).toUpperCase();
+        var eanVal = valuesByLabel[hu] || "";
+        if (key && eanVal) {
+          var map = loadMap();
+          map[key] = eanVal;
+          saveMap(map);
+        }
+        td.className = "rt-upload-ean-cell";
+        var inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "rt-upload-ean-input";
+        inp.readOnly = true;
+        inp.value = eanVal;
+        inp.setAttribute("data-rt-ean-key", key);
+        td.appendChild(inp);
+      } else {
+        td.textContent = valuesByLabel[hu] || "";
+      }
+      tr.appendChild(td);
+    });
+
+    tbody.insertBefore(tr, tbody.firstChild);
+    var modal = document.getElementById("rtUploadAddModal");
+    if (modal) modal.classList.remove("is-open");
+  }
+
+  function buildUpdatedCsvText() {
+    var tbl = findUploadTable();
+    if (!tbl) return "";
+    var headers = getTableHeaders(tbl);
+    var colMap = headers.map(function (h, i) { return { h: h, i: i }; }).filter(function (x) {
+      return !/^action$/i.test(x.h) && x.h !== "";
+    });
+
+    var lines = [colMap.map(function (x) { return csvEscape(x.h); }).join(",")];
+    var tbody = tbl.querySelector("tbody");
+    if (!tbody) return lines.join("\n");
+
+    Array.from(tbody.querySelectorAll("tr")).forEach(function (tr) {
+      if (tr.querySelector("td[colspan]")) return;
+      var rowVals = colMap.map(function (x) {
+        var td = tr.children[x.i];
+        if (!td) return "";
+        var inp = td.querySelector("input.rt-upload-ean-input");
+        if (inp) return inp.value.trim();
+        return (td.textContent || "").trim();
+      });
+      lines.push(rowVals.map(csvEscape).join(","));
+    });
+
+    return lines.join("\n");
+  }
+
+  function triggerCsvDownload(csvText) {
+    if (!csvText) return;
+    var blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "racktrack_upload_revised_ean.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    var btn = t.closest("button, a");
+    if (btn && !btn.closest("#rtUploadAddModal")) {
+      var txt = (btn.textContent || "").replace(/\s+/g, " ").trim();
+      if (/^\+\s*add\s*data$/i.test(txt)) {
+        e.preventDefault();
+        if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+        openAddModal();
+        return;
+      }
+      if (/download\s*csv/i.test(txt)) {
+        e.preventDefault();
+        if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+        triggerCsvDownload(buildUpdatedCsvText());
+        return;
+      }
+    }
+
+    if (t.closest("#rtUpAddCancel")) {
+      e.preventDefault();
+      var m = document.getElementById("rtUploadAddModal");
+      if (m) m.classList.remove("is-open");
+    }
+  }, true);
+
+  document.addEventListener("submit", function (e) {
+    if (e.target && e.target.id === "rtUpAddForm") {
+      e.preventDefault();
+      addRowFromModal();
+    }
+  }, true);
+})();
+
+
+
+;(function () {
+  if (window.__rtMatMrpColV106) return;
+  window.__rtMatMrpColV106 = true;
+
+  var MRP_KEY = "rt_c9_mat_master_mrp_v106";
+  var editingRow = null;
+  var editingKey = "";
+
+  function loadMrpMap() {
+    try {
+      var raw = window.__rtSafeStorage ? window.__rtSafeStorage.get(MRP_KEY) : localStorage.getItem(MRP_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === "object") ? obj : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveMrpMap(obj) {
+    try {
+      var raw = JSON.stringify(obj);
+      if (window.__rtSafeStorage) window.__rtSafeStorage.set(MRP_KEY, raw);
+      else localStorage.setItem(MRP_KEY, raw);
+    } catch (e) {}
+  }
+
+  function formatMrp(val) {
+    var s = String(val == null ? "" : val).trim();
+    if (!s) return "";
+    if (/^[₹$]/.test(s)) return s;
+    var n = Number(s.replace(/,/g, ""));
+    if (!isNaN(n) && isFinite(n)) {
+      return "₹" + n.toLocaleString("en-IN");
+    }
+    return s;
+  }
+
+  function findMaterialMasterTable() {
+    var tables = Array.from(document.querySelectorAll("table"));
+    for (var i = 0; i < tables.length; i++) {
+      var headRow = tables[i].querySelector("thead tr");
+      if (!headRow) continue;
+      var headers = Array.from(headRow.children).map(function (th) {
+        return (th.textContent || "").trim().toUpperCase();
+      });
+      var hasEan = headers.some(function (h) { return h.indexOf("EAN") !== -1; });
+      var hasMat = headers.some(function (h) { return h.indexOf("MATERIAL CODE") !== -1 || h.indexOf("PART OF DBM") !== -1; });
+      if (hasEan && hasMat) return tables[i];
+    }
+    return null;
+  }
+
+  function getRowKey(tr) {
+    var cells = Array.from(tr.children).map(function (td) { return (td.textContent || "").trim(); });
+    var ean = cells[0] || "";
+    var code = cells[1] || "";
+    return (ean + "|" + code).toUpperCase();
+  }
+
+  function ensureMrpColumn() {
+    var tbl = findMaterialMasterTable();
+    if (!tbl) return;
+    var headRow = tbl.querySelector("thead tr");
+    if (!headRow) return;
+
+    var ths = Array.from(headRow.children);
+    var headers = ths.map(function (th) { return (th.textContent || "").trim().toUpperCase(); });
+    var actionIdx = headers.findIndex(function (h) { return /^ACTION/.test(h); });
+    if (actionIdx === -1) actionIdx = ths.length;
+
+    var existingMrpIdx = headers.findIndex(function (h) { return /^MRP$/.test(h); });
+    if (existingMrpIdx === -1) {
+      var th = document.createElement("th");
+      th.id = "rtMatMrpColHeader";
+      th.textContent = "MRP";
+      headRow.insertBefore(th, ths[actionIdx] || null);
+      existingMrpIdx = actionIdx;
+    }
+
+    var map = loadMrpMap();
+    var tbody = tbl.querySelector("tbody");
+    if (!tbody) return;
+
+    Array.from(tbody.querySelectorAll("tr")).forEach(function (tr) {
+      if (tr.querySelector("td[colspan]")) return;
+      var key = getRowKey(tr);
+      var td = tr.querySelector("td.rt-mat-mrp-cell");
+      if (!td) {
+        td = document.createElement("td");
+        td.className = "rt-mat-mrp-cell";
+        var refTd = tr.children[existingMrpIdx] || null;
+        tr.insertBefore(td, refTd);
+      }
+      var val = map[key] || td.getAttribute("data-mrp-raw") || "";
+      td.setAttribute("data-mrp-raw", val);
+      td.innerHTML = '<span class="rt-mat-mrp-val">' + (val ? formatMrp(val) : "—") + '</span>';
+    });
+  }
+
+  function openMrpModal(tr, isNew) {
+    var modal = document.getElementById("rtMatMrpModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "rtMatMrpModal";
+      modal.innerHTML =
+        '<div style="width:100%;max-width:380px;background:#0b1322;border:1px solid #2a4163;border-radius:12px;padding:18px;color:#f8fafc;display:flex;flex-direction:column;gap:12px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+            '<strong id="rtMatMrpTitle" style="font-size:15px;">Material MRP</strong>' +
+            '<button id="rtMatMrpCancel" type="button" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#fff;cursor:pointer;">Close</button>' +
+          '</div>' +
+          '<div id="rtMatMrpMeta" style="font-size:12px;color:#94a3b8;"></div>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;">MRP (₹)' +
+            '<input id="rtMatMrpInput" type="text" placeholder="e.g. 499" style="padding:9px 10px;border-radius:8px;border:1px solid #334155;background:#060d18;color:#f8fafc;" />' +
+          '</label>' +
+          '<button id="rtMatMrpSave" type="button" style="padding:9px 14px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-weight:700;cursor:pointer;">Save MRP</button>' +
+        '</div>';
+      document.body.appendChild(modal);
+    }
+
+    editingRow = tr || null;
+    editingKey = tr ? getRowKey(tr) : "";
+    var map = loadMrpMap();
+    var cur = tr ? (map[editingKey] || (tr.querySelector("td.rt-mat-mrp-cell") && tr.querySelector("td.rt-mat-mrp-cell").getAttribute("data-mrp-raw")) || "") : "";
+    var cells = tr ? Array.from(tr.children).map(function (c) { return (c.textContent || "").trim(); }) : [];
+
+    var meta = document.getElementById("rtMatMrpMeta");
+    if (meta) meta.textContent = tr ? ("EAN: " + (cells[0] || "-") + " | Code: " + (cells[1] || "-")) : "New Master Row";
+    var inp = document.getElementById("rtMatMrpInput");
+    if (inp) {
+      inp.value = cur;
+      setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
+    }
+    var title = document.getElementById("rtMatMrpTitle");
+    if (title) title.textContent = isNew ? "Add Master MRP" : "Edit Material MRP";
+    modal.classList.add("is-open");
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    if (t.closest("#rtMatMrpCancel")) {
+      e.preventDefault();
+      var m = document.getElementById("rtMatMrpModal");
+      if (m) m.classList.remove("is-open");
+      editingRow = null;
+      return;
+    }
+
+    if (t.closest("#rtMatMrpSave")) {
+      e.preventDefault();
+      var inp = document.getElementById("rtMatMrpInput");
+      var rawVal = inp ? inp.value.trim() : "";
+      if (editingRow) {
+        var key = getRowKey(editingRow);
+        var map = loadMrpMap();
+        if (rawVal) map[key] = rawVal;
+        else delete map[key];
+        saveMrpMap(map);
+        var td = editingRow.querySelector("td.rt-mat-mrp-cell");
+        if (td) {
+          td.setAttribute("data-mrp-raw", rawVal);
+          td.innerHTML = '<span class="rt-mat-mrp-val">' + (rawVal ? formatMrp(rawVal) : "—") + '</span>';
+        }
+      }
+      var m2 = document.getElementById("rtMatMrpModal");
+      if (m2) m2.classList.remove("is-open");
+      editingRow = null;
+      return;
+    }
+
+    var tbl = findMaterialMasterTable();
+    if (tbl && tbl.contains(t)) {
+      var btn = t.closest("button");
+      if (btn && /^edit$/i.test((btn.textContent || "").trim())) {
+        var tr = btn.closest("tr");
+        if (tr) {
+          setTimeout(function () {
+            ensureMrpColumn();
+            openMrpModal(tr, false);
+          }, 120);
+        }
+      }
+    }
+  }, true);
+
+  function init() {
+    ensureMrpColumn();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 180); });
+  } else {
+    setTimeout(init, 180);
+  }
+  setTimeout(init, 700);
+  setTimeout(init, 1600);
+
+  if (typeof MutationObserver !== "undefined") {
+    var obs = new MutationObserver(function () {
+      setTimeout(ensureMrpColumn, 90);
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+
+
+
+;(function(){
+if(window.__rtMatAddCsvV118)return;window.__rtMatAddCsvV118=true;
+var MRP_KEY="rt_c9_mat_master_mrp_v106";
+var MAT_STORE_KEY="rt_c9_material_master_v1";
+function safeParse(raw,fb){if(!raw)return fb;try{return JSON.parse(raw)}catch(e){return fb}}
+function loadMrpMap(){
+try{var raw=window.__rtSafeStorage?window.__rtSafeStorage.get(MRP_KEY):localStorage.getItem(MRP_KEY);var o=safeParse(raw,{});return(o&&typeof o==="object")?o:{}}catch(e){return{}}
+}
+function saveMrpMap(o){
+try{var raw=JSON.stringify(o);if(window.__rtSafeStorage)window.__rtSafeStorage.set(MRP_KEY,raw);else localStorage.setItem(MRP_KEY,raw)}catch(e){}
+}
+function csvEsc(v){var s=String(v==null?"":v);return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function formatMrp(val){
+var s=String(val==null?"":val).trim();if(!s)return"—";if(/^[₹$]/.test(s))return s;
+var n=Number(s.replace(/,/g,""));return(!isNaN(n)&&isFinite(n))?("₹"+n.toLocaleString("en-IN")):s;
+}
+function findMatTable(){
+var tables=Array.from(document.querySelectorAll("table"));
+for(var i=0;i<tables.length;i++){
+var hr=tables[i].querySelector("thead tr");if(!hr)continue;
+var hs=Array.from(hr.children).map(function(th){return(th.textContent||"").trim().toUpperCase()});
+if(hs.some(function(h){return h.indexOf("EAN")!==-1})&&hs.some(function(h){return h.indexOf("MATERIAL CODE")!==-1||h.indexOf("PART OF DBM")!==-1}))return tables[i];
+}
+return null;
+}
+function getHeaders(tbl){
+var ths=tbl&&tbl.querySelector("thead tr")?Array.from(tbl.querySelector("thead tr").children):[];
+return ths.map(function(th){return(th.textContent||"").trim()});
+}
+function openMatAddModal(){
+var modal=document.getElementById("rtMatAddModal");
+if(!modal){
+modal=document.createElement("div");modal.id="rtMatAddModal";
+modal.innerHTML='<div id="rtMatAddCard">'+
+'<div style="display:flex;align-items:center;justify-content:space-between;"><strong style="font-size:15px;">+ Add Material Master</strong><button id="rtMatAddClose" type="button" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#fff;cursor:pointer;">Close</button></div>'+
+'<form id="rtMatAddForm" style="display:flex;flex-direction:column;gap:12px;">'+
+'<div class="rt-mat-grid">'+
+'<label class="rt-mat-field">EAN NUMBER<input id="rtMatF_ean" type="text" required placeholder="e.g. 8907282292289"/></label>'+
+'<label class="rt-mat-field">MATERIAL CODE<input id="rtMatF_code" type="text" required placeholder="e.g. SKU-LED-100"/></label>'+
+'<label class="rt-mat-field">DESCRIPTION<input id="rtMatF_desc" type="text" placeholder="Item description"/></label>'+
+'<label class="rt-mat-field">PART OF DBM<select id="rtMatF_dbm"><option value="DBM">DBM</option><option value="NON_BM">NON_BM</option><option value="TOS">TOS</option></select></label>'+
+'<label class="rt-mat-field">UOM<input id="rtMatF_uom" type="text" placeholder="e.g. PCS / BOX"/></label>'+
+'<label class="rt-mat-field">PLANT<input id="rtMatF_plant" type="text" placeholder="e.g. Plant 1 - Jaipur"/></label>'+
+'<label class="rt-mat-field">MRP (₹)<input id="rtMatF_mrp" type="text" placeholder="e.g. 499"/></label>'+
+'</div>'+
+'<div style="display:flex;justify-content:flex-end;gap:8px;"><button type="submit" style="padding:9px 16px;border-radius:8px;border:1px solid #16a34a;background:#15803d;color:#fff;font-weight:700;cursor:pointer;">Save Master</button></div>'+
+'</form></div>';
+document.body.appendChild(modal);
+}
+["rtMatF_ean","rtMatF_code","rtMatF_desc","rtMatF_uom","rtMatF_plant","rtMatF_mrp"].forEach(function(id){
+var el=document.getElementById(id);if(el)el.value="";
+});
+var dbm=document.getElementById("rtMatF_dbm");if(dbm)dbm.value="DBM";
+modal.classList.add("is-open");
+var first=document.getElementById("rtMatF_ean");if(first)setTimeout(function(){try{first.focus()}catch(e){}},40);
+}
+function persistMatRows(tbl){
+var tbody=tbl&&tbl.querySelector("tbody");if(!tbody)return;
+var rows=[];
+Array.from(tbody.querySelectorAll("tr")).forEach(function(tr){
+if(tr.querySelector("td[colspan]"))return;
+var tds=tr.children;
+var mrpCell=tr.querySelector("td.rt-mat-mrp-cell");
+var mrpRaw=mrpCell?(mrpCell.getAttribute("data-mrp-raw")||""):"";
+rows.push({
+ean_number:(tds[0]?tds[0].textContent:"").trim(),
+material_code:(tds[1]?tds[1].textContent:"").trim(),
+description:(tds[2]?tds[2].textContent:"").trim(),
+part_of_dbm:(tds[3]?tds[3].textContent:"").trim(),
+uom:(tds[4]?tds[4].textContent:"").trim(),
+plant:(tds[5]?tds[5].textContent:"").trim(),
+mrp:mrpRaw
+});
+});
+try{localStorage.setItem(MAT_STORE_KEY,JSON.stringify(rows))}catch(e){}
+}
+function addMatRowFromModal(){
+var tbl=findMatTable();if(!tbl)return;
+var tbody=tbl.querySelector("tbody");if(!tbody)return;
+var placeholder=tbody.querySelector("tr td[colspan]");
+if(placeholder&&placeholder.parentElement)placeholder.parentElement.remove();
+var ean=(document.getElementById("rtMatF_ean").value||"").trim();
+var code=(document.getElementById("rtMatF_code").value||"").trim();
+var desc=(document.getElementById("rtMatF_desc").value||"").trim();
+var dbm=(document.getElementById("rtMatF_dbm").value||"DBM").trim();
+var uom=(document.getElementById("rtMatF_uom").value||"").trim();
+var plant=(document.getElementById("rtMatF_plant").value||"").trim();
+var mrp=(document.getElementById("rtMatF_mrp").value||"").trim();
+var headers=getHeaders(tbl);
+var tr=document.createElement("tr");
+headers.forEach(function(h){
+var hu=h.toUpperCase();
+var td=document.createElement("td");
+if(hu.indexOf("EAN")!==-1)td.textContent=ean;
+else if(hu.indexOf("MATERIAL CODE")!==-1)td.textContent=code;
+else if(hu.indexOf("DESCRIPTION")!==-1)td.textContent=desc;
+else if(hu.indexOf("PART OF DBM")!==-1)td.textContent=dbm;
+else if(hu==="UOM")td.textContent=uom;
+else if(hu==="PLANT")td.textContent=plant;
+else if(hu==="MRP"){
+td.className="rt-mat-mrp-cell";
+td.setAttribute("data-mrp-raw",mrp);
+td.innerHTML='<span class="rt-mat-mrp-val">'+formatMrp(mrp)+'</span>';
+}else if(/^ACTION/.test(hu)){
+td.innerHTML='<div class="rt-mat-action-wrap"><button type="button" class="btn-edit">Edit</button><button type="button" class="btn-delete">Delete</button></div>';
+}
+tr.appendChild(td);
+});
+if(ean||code){
+var map=loadMrpMap();
+map[(ean+"|"+code).toUpperCase()]=mrp;
+saveMrpMap(map);
+}
+tbody.insertBefore(tr,tbody.firstChild);
+persistMatRows(tbl);
+var modal=document.getElementById("rtMatAddModal");
+if(modal)modal.classList.remove("is-open");
+}
+function exportMaterialMasterCsv(){
+var tbl=findMatTable();if(!tbl)return;
+var headers=getHeaders(tbl);
+var map=loadMrpMap();
+var cols=headers.map(function(h,i){return{h:h,i:i}}).filter(function(c){return!/^ACTION/i.test(c.h)&&c.h!==""});
+var lines=[cols.map(function(c){return csvEsc(c.h)}).join(",")];
+var tbody=tbl.querySelector("tbody");
+if(tbody){
+Array.from(tbody.querySelectorAll("tr")).forEach(function(tr){
+if(tr.querySelector("td[colspan]"))return;
+var tds=tr.children;
+var ean=(tds[0]?tds[0].textContent:"").trim();
+var code=(tds[1]?tds[1].textContent:"").trim();
+var key=(ean+"|"+code).toUpperCase();
+var rowVals=cols.map(function(c){
+var hu=c.h.toUpperCase();
+if(hu==="MRP"){
+var mc=tr.querySelector("td.rt-mat-mrp-cell");
+var raw=mc?(mc.getAttribute("data-mrp-raw")||""):"";
+if(!raw&&map[key])raw=map[key];
+return raw;
+}
+return tds[c.i]?(tds[c.i].textContent||"").trim():"";
+});
+lines.push(rowVals.map(csvEsc).join(","));
+});
+}
+var blob=new Blob([lines.join("\n")],{type:"text/csv;charset=utf-8;"});
+var url=URL.createObjectURL(blob);
+var a=document.createElement("a");
+a.href=url;a.download="material_master_updated.csv";
+document.body.appendChild(a);a.click();document.body.removeChild(a);
+setTimeout(function(){URL.revokeObjectURL(url)},1000);
+}
+document.addEventListener("click",function(e){
+var t=e.target;if(!t||!t.closest)return;
+if(t.closest("#rtMatAddClose")){e.preventDefault();var m=document.getElementById("rtMatAddModal");if(m)m.classList.remove("is-open");return}
+var btn=t.closest("button,a");
+if(btn&&!btn.closest("#rtMatAddModal")){
+var txt=(btn.textContent||"").replace(/\s+/g," ").trim();
+if(/^\+\s*add\s*master$/i.test(txt)){e.preventDefault();if(typeof e.stopImmediatePropagation==="function")e.stopImmediatePropagation();openMatAddModal();return}
+if(/export\s*master\s*csv/i.test(txt)){e.preventDefault();if(typeof e.stopImmediatePropagation==="function")e.stopImmediatePropagation();exportMaterialMasterCsv();return}
+}
+},true);
+document.addEventListener("submit",function(e){
+if(e.target&&e.target.id==="rtMatAddForm"){e.preventDefault();addMatRowFromModal()}
+},true);
+})();
+

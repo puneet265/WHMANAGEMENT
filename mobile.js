@@ -752,7 +752,7 @@
 
 
 ;(function () {
-  if (window.__rtGrnCamModalV87) return;
+  if (true) return;
   window.__rtGrnCamModalV87 = true;
 
   var stream = null;
@@ -1053,5 +1053,54 @@
       } catch (e) {}
     }
   });
+})();
+
+
+
+;(function () {
+  if (window.__rtRemoveDupScannerV97) return;
+  window.__rtRemoveDupScannerV97 = true;
+
+  function killModalScanner() {
+    var modal = document.getElementById("rtGrnCamModal");
+    if (modal) {
+      try {
+        modal.querySelectorAll("video").forEach(function (v) {
+          var s = v.srcObject;
+          if (s && s.getTracks) {
+            s.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+          }
+          try { v.pause(); } catch (e) {}
+          v.srcObject = null;
+        });
+      } catch (e) {}
+      modal.classList.remove("is-open");
+      modal.style.setProperty("display", "none", "important");
+      modal.remove();
+    }
+  }
+
+  // Intercept any click that might open the old modal scanner
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest("#rtGrnCamModal, #rtGrnCamClose, #rtGrnCamSwitch")) {
+      e.preventDefault();
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+      killModalScanner();
+    }
+  }, true);
+
+  function init() {
+    killModalScanner();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 50); });
+  } else {
+    setTimeout(init, 50);
+  }
+  setTimeout(killModalScanner, 400);
+  setTimeout(killModalScanner, 1200);
 })();
 
